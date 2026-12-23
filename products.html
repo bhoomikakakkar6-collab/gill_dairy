@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products – Gill Dairy & Sweets</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --brown:      #6b3e26;
+      --brown-dark: #4a2c1a;
+      --orange:     #ff7a18;
+      --amber:      #f4b400;
+      --cream:      #fff8f0;
+      --green:      #1a6b3a;
+      --red:        #c0392b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: var(--cream); color: #333; }
+
+    /* ── NAVBAR ── */
+    nav.navbar { background: var(--brown) !important; padding: 0 1rem; }
+    .navbar-brand { color: white !important; font-weight: bold; font-size: 1.2rem; }
+    .nav-link { color: white !important; font-weight: bold; font-size: 15px; padding: 1rem 1.1rem !important; }
+    .nav-link:hover { color: var(--amber) !important; }
+    .navbar-toggler { border-color: rgba(255,255,255,0.4); }
+    .navbar-toggler-icon { filter: invert(1); }
+
+    #cartBtn {
+      background: var(--orange); border: none; color: white; border-radius: 20px;
+      padding: 7px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+      position: relative; display: flex; align-items: center; gap: 6px;
+      transition: background 0.2s;
+    }
+    #cartBtn:hover { background: var(--amber); }
+    #cartCount {
+      background: white; color: var(--orange); border-radius: 50%;
+      width: 20px; height: 20px; font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── SEARCH BAR ── */
+    .search-wrap { padding: 0 12px; }
+    .search-wrap input {
+      border-radius: 20px; border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.15); color: white; padding: 6px 16px;
+      font-size: 13px; width: 220px; outline: none; transition: all 0.2s;
+    }
+    .search-wrap input::placeholder { color: rgba(255,255,255,0.6); }
+    .search-wrap input:focus { background: rgba(255,255,255,0.25); border-color: var(--amber); }
+
+    /* ── API STATUS ── */
+    #apiStatus {
+      font-size: 11px; padding: 4px 10px; border-radius: 12px;
+      font-weight: 600; white-space: nowrap;
+    }
+    #apiStatus.online  { background: rgba(26,107,58,0.15); color: #1a6b3a; }
+    #apiStatus.offline { background: rgba(192,57,43,0.12); color: #c0392b; }
+
+    /* ── HERO ── */
+    .page-hero {
+      background: linear-gradient(rgba(0,0,0,0.5), rgba(74,44,26,0.6)),
+        url("https://images.unsplash.com/photo-1606491956689-2ea866880c84") center/cover no-repeat;
+      padding: 70px 20px;
+      text-align: center; color: white;
+    }
+    .page-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.2rem); margin-bottom: 8px; }
+    .page-hero p  { font-size: 16px; color: rgba(255,255,255,0.8); }
+
+    /* ── FILTER BAR ── */
+    .filter-bar { padding: 36px 20px 10px; text-align: center; }
+    .btn-filter {
+      background: white; border: 2px solid var(--brown); color: var(--brown);
+      border-radius: 20px; padding: 7px 20px; font-size: 13px; font-weight: 700;
+      margin: 5px; cursor: pointer; transition: all 0.25s;
+    }
+    .btn-filter:hover,
+    .btn-filter.active { background: var(--brown); color: white; }
+
+    /* ── SECTION TITLES ── */
+    .section-title { font-family: 'Playfair Display', serif; color: var(--brown); font-size: 1.7rem; margin-bottom: 6px; }
+    .section-sub   { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--orange); margin-bottom: 28px; }
+
+    /* ── PRODUCT CARD ── */
+    .prod-card {
+      background: white; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      transition: transform 0.3s, box-shadow 0.3s; height: 100%;
+      display: flex; flex-direction: column;
+    }
+    .prod-card:hover { transform: translateY(-7px); box-shadow: 0 14px 32px rgba(107,62,38,0.16); }
+
+    .prod-card .card-header {
+      background: var(--brown); color: white; font-weight: 700; font-size: 13px;
+      letter-spacing: 1px; text-align: center; padding: 11px; border: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .prod-card .card-header .prod-name { flex: 1; }
+
+    .prod-card .card-body {
+      padding: 14px; display: flex; flex-direction: column; align-items: center; flex: 1;
+    }
+
+    .price-badge {
+      background: var(--orange); color: white; font-weight: 700; font-size: 15px;
+      border-radius: 20px; padding: 4px 18px; margin-bottom: 6px;
+    }
+
+    .prod-desc { font-size: 12px; color: #888; text-align: center; margin-bottom: 8px; }
+
+    .stock-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 10px; margin-bottom: 8px;
+    }
+    .stock-badge.in-stock   { background: rgba(26,107,58,0.1); color: #1a6b3a; }
+    .stock-badge.low-stock  { background: rgba(255,122,24,0.12); color: var(--orange); }
+    .stock-badge.out-stock  { background: rgba(192,57,43,0.1); color: #c0392b; }
+
+    .btn-add-cart {
+      background: var(--brown); color: white; border: none; border-radius: 20px;
+      padding: 7px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+      width: 100%; margin-top: auto; transition: background 0.2s;
+    }
+    .btn-add-cart:hover:not(:disabled) { background: var(--orange); }
+    .btn-add-cart:disabled { background: #ccc; cursor: not-allowed; }
+
+    .prod-card .card-footer {
+      background: var(--cream); border-top: 2px solid var(--orange);
+      color: var(--brown); font-size: 12px; font-weight: 600;
+      text-align: center; padding: 10px;
+    }
+
+    /* ── PRODUCTS SECTION ── */
+    .products-section { padding: 50px 20px 20px; }
+    .cat-section { margin-bottom: 50px; }
+
+    /* ── LOADING ── */
+    .loading-wrap { text-align: center; padding: 60px 20px; }
+    .loading-wrap .spinner-border { color: var(--orange); width: 3rem; height: 3rem; }
+    .loading-wrap p { margin-top: 16px; color: #888; font-size: 15px; }
+
+    /* ── EMPTY ── */
+    .no-products { text-align: center; padding: 60px 20px; color: #aaa; }
+    .no-products i { font-size: 3rem; color: #ddd; display: block; margin-bottom: 12px; }
+
+    /* ── CART SIDEBAR ── */
+    .cart-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 9000; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .cart-overlay.open { opacity: 1; pointer-events: all; }
+
+    .cart-sidebar {
+      position: fixed; top: 0; right: -400px; width: 380px; max-width: 95vw;
+      height: 100vh; background: white; z-index: 9001;
+      transition: right 0.32s cubic-bezier(.22,.68,0,1.2);
+      display: flex; flex-direction: column; box-shadow: -6px 0 32px rgba(0,0,0,0.15);
+    }
+    .cart-sidebar.open { right: 0; }
+
+    .cart-head {
+      background: var(--brown); color: white; padding: 18px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .cart-head h5 { font-family: 'Playfair Display', serif; margin: 0; font-size: 1.1rem; }
+    .btn-close-cart {
+      background: rgba(255,255,255,0.15); border: none; color: white;
+      width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+    }
+    .btn-close-cart:hover { background: rgba(255,255,255,0.3); }
+
+    .cart-items { flex: 1; overflow-y: auto; padding: 16px; }
+
+    .cart-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid #f2ece4;
+    }
+    .cart-item-name { font-weight: 700; font-size: 14px; flex: 1; }
+    .cart-item-price { color: var(--orange); font-weight: 700; font-size: 13px; }
+    .qty-wrap { display: flex; align-items: center; gap: 8px; }
+    .btn-qty {
+      background: var(--cream); border: 1.5px solid #e0d8d0; color: var(--brown);
+      width: 26px; height: 26px; border-radius: 7px; cursor: pointer;
+      font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .btn-qty:hover { background: var(--amber); border-color: var(--amber); color: white; }
+    .qty-val { font-weight: 700; min-width: 18px; text-align: center; }
+
+    .cart-empty { text-align: center; padding: 50px 20px; color: #aaa; }
+    .cart-empty i { font-size: 2.5rem; display: block; margin-bottom: 12px; color: #ddd; }
+
+    .cart-footer { padding: 18px 22px; border-top: 2px solid #f2ece4; flex-shrink: 0; }
+    .cart-total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .cart-total-label { font-size: 14px; color: #888; }
+    .cart-total-val { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--brown); font-weight: 700; }
+
+    .btn-checkout {
+      background: var(--orange); color: white; border: none; border-radius: 10px;
+      padding: 12px; font-weight: 700; font-size: 15px; width: 100%;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .btn-checkout:hover { background: var(--brown); }
+    .btn-checkout:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* ── ORDER MODAL ── */
+    .order-form-group { margin-bottom: 14px; }
+    .order-form-group label { font-size: 13px; font-weight: 700; color: var(--brown); margin-bottom: 4px; display: block; }
+    .order-form-group input,
+    .order-form-group select,
+    .order-form-group textarea {
+      width: 100%; border: 1.5px solid #e0d8d0; border-radius: 8px; padding: 9px 12px;
+      font-family: 'Nunito', sans-serif; font-size: 14px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .order-form-group input:focus,
+    .order-form-group select:focus,
+    .order-form-group textarea:focus { border-color: var(--orange); }
+
+    .order-summary {
+      background: var(--cream); border-radius: 10px; padding: 14px 16px;
+      margin-bottom: 16px; font-size: 13px;
+    }
+    .order-summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
+    .order-summary-row.total { border-top: 1px solid #e0d8d0; padding-top: 8px; margin-top: 6px; font-weight: 800; font-size: 15px; }
+
+    /* ── TOAST ── */
+    .toast-stack { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .my-toast {
+      background: white; border-radius: 12px; padding: 12px 18px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.15); font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; gap: 10px;
+      animation: slideUp 0.3s ease; min-width: 220px;
+    }
+    .my-toast.success { border-left: 4px solid #1a6b3a; }
+    .my-toast.error   { border-left: 4px solid #c0392b; }
+    .my-toast.info    { border-left: 4px solid var(--orange); }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* ── FOOTER ── */
+    footer { background: var(--brown-dark, #4a2c1a); color: rgba(255,255,255,0.8); text-align: center; padding: 28px 20px; margin-top: 50px; }
+    footer span { color: var(--amber); font-weight: 700; }
+    .footer-links a { color: rgba(255,255,255,0.6); text-decoration: none; margin: 0 10px; font-size: 13px; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--amber); }
+
+    @media (max-width: 576px) {
+      .search-wrap input { width: 140px; }
+      .cart-sidebar { width: 100vw; right: -100vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-md">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="index.html">🥛 Gill Dairy & Sweets</a>
+      <div class="d-flex align-items-center gap-2 order-md-last">
+        <div class="search-wrap d-none d-md-block">
+          <input type="text" id="searchInput" placeholder="🔍 Search products…" oninput="filterBySearch()">
+        </div>
+        <span id="apiStatus" class="offline">● Offline</span>
+        <button id="cartBtn" onclick="openCart()">
+          <i class="bi bi-bag"></i> Cart <span id="cartCount">0</span>
+        </button>
+      </div>
+      <button class="navbar-toggler ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon" style="filter:invert(1)"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="products.html">Products</a></li>
+          <li class="nav-item"><a class="nav-link" href="gallery.html">Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#contact">Contact</a></li>
+          <li class="nav-item"><a class="nav-link" href="admin_dashboard1.html" style="color:var(--amber)!important;"><i class="bi bi-shield-lock"></i> Admin</a></li>
+        </ul>
+        <div class="search-wrap d-block d-md-none my-2">
+          <input type="text" id="searchInputMobile" placeholder="🔍 Search products…" oninput="filterBySearch()">
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PAGE HERO -->
+  <div class="page-hero">
+    <h1>Our Products & Price List</h1>
+    <p>Fresh • Pure • Made Daily — Gill Sweets, Ludhiana</p>
+  </div>
+
+  <!-- FILTER -->
+  <div class="filter-bar">
+    <button class="btn-filter active" onclick="filterCat('all', this)">All</button>
+    <button class="btn-filter" onclick="filterCat('burfi', this)">Burfi</button>
+    <button class="btn-filter" onclick="filterCat('dairy', this)">Dairy & Drinks</button>
+    <button class="btn-filter" onclick="filterCat('snacks', this)">Snacks</button>
+    <button class="btn-filter" onclick="filterCat('sweets', this)">Other Sweets</button>
+    <button class="btn-filter" onclick="filterCat('perre', this)">Perre & More</button>
+  </div>
+
+  <!-- PRODUCTS CONTAINER -->
+  <div class="container products-section" id="productsContainer">
+    <div class="loading-wrap" id="loadingWrap">
+      <div class="spinner-border" role="status"></div>
+      <p>Loading fresh products…</p>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <!-- CART OVERLAY + SIDEBAR -->
+  <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+  <div class="cart-sidebar" id="cartSidebar">
+    <div class="cart-head">
+      <h5><i class="bi bi-bag me-2"></i>Your Cart</h5>
+      <button class="btn-close-cart" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer" id="cartFooter" style="display:none;">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Subtotal</span>
+        <span class="cart-total-val" id="cartSubtotal">₹0</span>
+      </div>
+      <div class="cart-total-row" style="margin-bottom:6px;">
+        <span class="cart-total-label">Delivery</span>
+        <span style="font-weight:700;">₹30</span>
+      </div>
+      <div class="cart-total-row" style="font-weight:800;font-size:1.05rem;margin-bottom:16px;border-top:1.5px solid #f2ece4;padding-top:10px;">
+        <span>Total</span>
+        <span style="color:var(--orange);" id="cartTotal">₹30</span>
+      </div>
+      <button class="btn-checkout" id="checkoutBtn" onclick="openOrderModal()">
+        <i class="bi bi-bag-check me-2"></i>Place Order
+      </button>
+    </div>
+  </div>
+
+  <!-- ORDER MODAL -->
+  <div class="modal fade" id="orderModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content" style="border-radius:16px;overflow:hidden;">
+        <div class="modal-header" style="background:var(--brown);color:white;border:none;">
+          <h5 class="modal-title" style="font-family:'Playfair Display',serif;">
+            <i class="bi bi-bag-heart me-2"></i>Complete Your Order
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="padding:24px;">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <h6 style="color:var(--brown);font-weight:700;margin-bottom:16px;font-size:14px;letter-spacing:1px;text-transform:uppercase;">Delivery Details</h6>
+              <div class="order-form-group">
+                <label>Full Name *</label>
+                <input type="text" id="ordName" placeholder="Your name">
+              </div>
+              <div class="order-form-group">
+                <label>Phone *</label>
+                <input type="tel" id="ordPhone" placeholder="+91 XXXXX XXXXX">
+              </div>
+              <div class="order-form-group">
+                <label>Email (optional)</label>
+                <input type="email" id="ordEmail" placeholder="email@example.com">
+              </div>
+              <div class="order-form-group">
+                <label>Delivery Address *</label>
+                <textarea id="ordAddress" rows="2" placeholder="House no, Street, Area, Ludhiana"></textarea>
+              </div>
+              <div class="order-form-group">
+                <label>Payment Method</label>
+                <select id="ordPayment">
+                  <option value="Cash on Delivery">Cash on Delivery</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card / Online</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-5">
+              <h6 style="color:var(--brown);font-weight:700;margin-bottom:16px;font-size:14px;letter-spacing:1px;text-transform:uppercase;">Order Summary</h6>
+              <div class="order-summary" id="orderSummaryBox"></div>
+              <div id="orderAlert" style="display:none;" class="alert alert-danger rounded-3 py-2 px-3 font-size:13px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1.5px solid #f2ece4;padding:16px 24px;">
+          <button class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn rounded-pill fw-bold px-4" id="placeOrderBtn"
+            style="background:var(--orange);color:white;" onclick="submitOrder()">
+            <i class="bi bi-check2-circle me-1"></i>Confirm Order
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-links mb-2">
+      <a href="home.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="home.html#contact">Contact</a>
+      <a href="admin_dashboard1.html">Admin</a>
+    </div>
+    <p style="font-size:13px;">© 2026 <span>Gill Dairy & Sweets</span> — Taste the Freshness</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+  // ═══════════════════════════════════════════════════════════
+  // CONFIG
+  // ═══════════════════════════════════════════════════════════
+  const API = '';
+  let allProducts = [];
+  let cart = {};         // { productId: { product, qty } }
+  let currentCat = 'all';
+  let backendOnline = false;
+
+  // ═══════════════════════════════════════════════════════════
+  // STATIC FALLBACK PRODUCTS (shown when backend is offline)
+  // ═══════════════════════════════════════════════════════════
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const CAT_META = {
+    fastfood: { label:'Fast Food', sub:'Hot & Fresh' },
+  drinks: { label:'Drinks', sub:'Chilled' },
+  burfi:  { label:'Burfi Varieties',   sub:'Classic Collection' },
+    dairy:  { label:'Dairy & Drinks',    sub:'Farm Fresh' },
+    snacks: { label:'Snacks',            sub:'Hot & Fresh' },
+    sweets: { label:'Other Sweets',      sub:'Traditional Recipes' },
+    perre:  { label:'Perre & More',      sub:'Speciality Items' },
+  };
+  const CAT_ORDER = ['burfi','dairy','snacks','sweets','perre'];
+
+  // ═══════════════════════════════════════════════════════════
+  // INIT
+  // ═══════════════════════════════════════════════════════════
+  window.addEventListener('DOMContentLoaded', () => {
+    loadProducts();
+    renderCart();
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  // LOAD PRODUCTS
+  // ═══════════════════════════════════════════════════════════
+  async function loadProducts() {
+  document.getElementById('loadingWrap').style.display = '';
+  try {
+    const res = await fetch(`${API}/products`, { signal: AbortSignal.timeout(4000) });
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('Bad response');
+    allProducts = data.filter(p => p.status !== 'inactive').map(p =>
+      ({ ...p, name: esc(p.name), category: esc(p.category), description: esc(p.description), unit: esc(p.unit) }));
+    backendOnline = true;
+  } catch (e) {
+    allProducts = [];
+    backendOnline = false;
+  }
+  setApiStatus(backendOnline);
+  renderProducts();
+}
+
+function setApiStatus(online) {
+    const el = document.getElementById('apiStatus');
+    if (online) { el.textContent = '● Online'; el.className = 'online'; }
+    else        { el.textContent = '● Offline'; el.className = 'offline'; }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // RENDER PRODUCTS
+  // ═══════════════════════════════════════════════════════════
+  function renderProducts() {
+    const container = document.getElementById('productsContainer');
+    document.getElementById('loadingWrap').style.display = 'none';
+
+    const searchVal = getSearchVal().toLowerCase();
+    const filtered  = allProducts.filter(p => {
+      const matchCat  = currentCat === 'all' || p.category === currentCat;
+      const matchText = !searchVal ||
+        (p.name || '').toLowerCase().includes(searchVal) ||
+        (p.description || '').toLowerCase().includes(searchVal);
+      const isActive  = !p.status || p.status === 'active';
+      return matchCat && matchText && isActive;
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = `<div class="no-products"><i class="bi bi-bag-x"></i>No products found.</div>`;
+      return;
+    }
+
+    // Group by category
+    const cats = currentCat === 'all' ? CAT_ORDER : [currentCat];
+    let html = '';
+    for (const cat of cats) {
+      const prods = filtered.filter(p => p.category === cat);
+      if (!prods.length) continue;
+      const meta = CAT_META[cat] || { label: cat, sub: '' };
+      html += `
+        <div class="cat-section" data-cat="${cat}">
+          <div class="text-center mb-4">
+            <p class="section-sub">${meta.sub}</p>
+            <h2 class="section-title">${meta.label}</h2>
+          </div>
+          <div class="row g-3 mb-2">
+            ${prods.map(p => prodCardHTML(p)).join('')}
+          </div>
+        </div>`;
+    }
+
+    // Unknown categories (from backend with new category values)
+    const knownCats = new Set(CAT_ORDER);
+    const extraCats = [...new Set(filtered.filter(p => !knownCats.has(p.category)).map(p => p.category))];
+    for (const cat of extraCats) {
+      if (currentCat !== 'all' && currentCat !== cat) continue;
+      const prods = filtered.filter(p => p.category === cat);
+      if (!prods.length) continue;
+      html += `
+        <div class="cat-section" data-cat="${cat}">
+          <div class="text-center mb-4">
+            <h2 class="section-title" style="text-transform:capitalize;">${cat}</h2>
+          </div>
+          <div class="row g-3 mb-2">
+            ${prods.map(p => prodCardHTML(p)).join('')}
+          </div>
+        </div>`;
+    }
+
+    container.innerHTML = html || `<div class="no-products"><i class="bi bi-bag-x"></i>No products found.</div>`;
+  }
+
+  function prodCardHTML(p) {
+    const stock   = p.stock !== undefined ? Number(p.stock) : 99;
+    const outOfStock = stock === 0;
+    const lowStock   = stock > 0 && stock < 10;
+    const stockHTML  = backendOnline
+      ? `<span class="stock-badge ${outOfStock ? 'out-stock' : lowStock ? 'low-stock' : 'in-stock'}">
+           ${outOfStock ? '✗ Out of Stock' : lowStock ? `⚠ Only ${stock} left` : '✓ In Stock'}
+         </span>`
+      : '';
+    const priceStr = p.price ? `₹${Number(p.price).toLocaleString('en-IN')}` : '₹–';
+    return `
+      <div class="col-6 col-md-4 col-lg-3 prod-col" data-cat="${p.category}" data-id="${p.id}">
+        <div class="prod-card">
+          <div class="card-header">
+            <span class="prod-name">${(p.name || '').toUpperCase()}</span>
+          </div>
+          <div class="card-body">
+            <span class="price-badge">${priceStr}/-</span>
+            <p class="prod-desc">${p.description || p.unit || ''}</p>
+            ${stockHTML}
+            <button class="btn-add-cart" onclick="addToCart(${Number(p.id)})"
+              ${outOfStock ? 'disabled' : ''}>
+              ${outOfStock ? 'Out of Stock' : '<i class="bi bi-bag-plus me-1"></i>Add to Cart'}
+            </button>
+          </div>
+          <div class="card-footer">${p.unit || 'per kg'}</div>
+        </div>
+      </div>`;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // FILTER
+  // ═══════════════════════════════════════════════════════════
+  function filterCat(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderProducts();
+  }
+
+  function filterBySearch() {
+    renderProducts();
+  }
+
+  function getSearchVal() {
+    return (document.getElementById('searchInput')?.value || '') ||
+           (document.getElementById('searchInputMobile')?.value || '');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // CART
+  // ═══════════════════════════════════════════════════════════
+  function addToCart(id) {
+  const product = allProducts.find(p => p.id === id);
+    const key = String(product.id);
+    if (cart[key]) {
+      cart[key].qty += 1;
+    } else {
+      cart[key] = { product, qty: 1 };
+    }
+    renderCart();
+    showToast(`🛍 ${product.name} added to cart`, 'success');
+    // Animate cart button
+    const btn = document.getElementById('cartBtn');
+    btn.style.transform = 'scale(1.15)';
+    setTimeout(() => btn.style.transform = '', 200);
+  }
+
+  function updateQty(key, delta) {
+    if (!cart[key]) return;
+    cart[key].qty += delta;
+    if (cart[key].qty <= 0) delete cart[key];
+    renderCart();
+  }
+
+  function renderCart() {
+    const itemsEl  = document.getElementById('cartItems');
+    const footerEl = document.getElementById('cartFooter');
+    const countEl  = document.getElementById('cartCount');
+    const subtotalEl = document.getElementById('cartSubtotal');
+    const totalEl    = document.getElementById('cartTotal');
+
+    const keys = Object.keys(cart);
+    const totalQty = keys.reduce((s, k) => s + cart[k].qty, 0);
+    countEl.textContent = totalQty;
+
+    if (!keys.length) {
+      itemsEl.innerHTML = `<div class="cart-empty"><i class="bi bi-bag"></i>Your cart is empty.<br><small style="font-size:12px;color:#bbb;margin-top:8px;display:block;">Add items from the menu above.</small></div>`;
+      footerEl.style.display = 'none';
+      return;
+    }
+
+    let subtotal = 0;
+    itemsEl.innerHTML = keys.map(key => {
+      const { product: p, qty } = cart[key];
+      const lineTotal = Number(p.price) * qty;
+      subtotal += lineTotal;
+      return `
+        <div class="cart-item">
+          <div style="flex:1;">
+            <div class="cart-item-name">${p.name}</div>
+            <div class="cart-item-price">₹${Number(p.price).toLocaleString('en-IN')} × ${qty} = <strong>₹${lineTotal.toLocaleString('en-IN')}</strong></div>
+          </div>
+          <div class="qty-wrap">
+            <button class="btn-qty" onclick="updateQty('${key}', -1)">−</button>
+            <span class="qty-val">${qty}</span>
+            <button class="btn-qty" onclick="updateQty('${key}', 1)">+</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const total = subtotal + 30; // delivery fee
+    subtotalEl.textContent = '₹' + subtotal.toLocaleString('en-IN');
+    totalEl.textContent    = '₹' + total.toLocaleString('en-IN');
+    footerEl.style.display = '';
+  }
+
+  function openCart() {
+    document.getElementById('cartSidebar').classList.add('open');
+    document.getElementById('cartOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeCart() {
+    document.getElementById('cartSidebar').classList.remove('open');
+    document.getElementById('cartOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ORDER MODAL
+  // ═══════════════════════════════════════════════════════════
+  function openOrderModal() {
+    if (!Object.keys(cart).length) { showToast('❌ Cart is empty', 'error'); return; }
+    closeCart();
+
+    // Build summary
+    const keys = Object.keys(cart);
+    let subtotal = 0;
+    let itemLines = keys.map(key => {
+      const { product: p, qty } = cart[key];
+      const line = Number(p.price) * qty;
+      subtotal += line;
+      return `<div class="order-summary-row"><span>${p.name} × ${qty}</span><span>₹${line.toLocaleString('en-IN')}</span></div>`;
+    }).join('');
+
+    document.getElementById('orderSummaryBox').innerHTML = `
+      ${itemLines}
+      <div class="order-summary-row"><span style="color:#aaa;">Delivery Fee</span><span>₹30</span></div>
+      <div class="order-summary-row total"><span>Total</span><span style="color:var(--orange);">₹${(subtotal+30).toLocaleString('en-IN')}</span></div>`;
+
+    document.getElementById('orderAlert').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('orderModal')).show();
+  }
+
+  async function submitOrder() {
+    const name    = document.getElementById('ordName').value.trim();
+    const phone   = document.getElementById('ordPhone').value.trim();
+    const email   = document.getElementById('ordEmail').value.trim();
+    const address = document.getElementById('ordAddress').value.trim();
+    const payment = document.getElementById('ordPayment').value;
+    const alertEl = document.getElementById('orderAlert');
+
+    if (!name || !phone || !address) {
+      alertEl.style.display = '';
+      alertEl.textContent   = '⚠️ Please fill in Name, Phone and Address.';
+      return;
+    }
+
+    const keys = Object.keys(cart);
+    const subtotal = keys.reduce((s, k) => s + Number(cart[k].product.price) * cart[k].qty, 0);
+    const items = keys.map(k => ({ id: cart[k].product.id, qty: cart[k].qty }));
+
+    const btn = document.getElementById('placeOrderBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Placing…';
+
+    const payload = {
+      customer: name, phone, email, address,
+      items,
+      payment
+    };
+
+      try {
+    const res  = await fetch(`${API}/orders`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    bootstrap.Modal.getInstance(document.getElementById('orderModal')).hide();
+    cart = {};
+    renderCart();
+    showOrderSuccess(data.order_ref, esc(name));
+  } catch (e) {
+    alertEl.style.display = '';
+    alertEl.textContent = '❌ Your order was NOT placed. ' + (e.message || '') + ' Please try again or call us.';
+  }
+
+btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Confirm Order';
+  }
+
+  function showOrderSuccess(ref, name) {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99999;
+      display:flex;align-items:center;justify-content:center;padding:20px;
+    `;
+    el.innerHTML = `
+      <div style="background:white;border-radius:20px;padding:40px 32px;text-align:center;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+        <div style="font-size:4rem;margin-bottom:16px;">🎉</div>
+        <h3 style="font-family:'Playfair Display',serif;color:var(--brown);margin-bottom:8px;">Order Placed!</h3>
+        <p style="color:#666;margin-bottom:16px;">Thank you, <strong>${name}</strong>! Your order has been received.</p>
+        <div style="background:var(--cream);border-radius:10px;padding:12px 16px;margin-bottom:20px;">
+          <div style="font-size:12px;color:#aaa;margin-bottom:4px;">Order Reference</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--orange);">${ref}</div>
+        </div>
+        <p style="font-size:13px;color:#888;margin-bottom:20px;">We'll call you to confirm and deliver soon. 📞 Gill Dairy & Sweets, Ludhiana</p>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:var(--orange);color:white;border:none;border-radius:20px;padding:10px 28px;font-weight:700;cursor:pointer;font-size:15px;">
+          Continue Shopping
+        </button>
+      </div>`;
+    document.body.appendChild(el);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // TOAST
+  // ═══════════════════════════════════════════════════════════
+  function showToast(msg, type = 'info') {
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = `my-toast ${type}`;
+    el.innerHTML = msg;
+    stack.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  </script>
+</body>
+
+</html>

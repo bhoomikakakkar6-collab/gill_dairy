@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gill Dairy & Sweets</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --brown:      #6b3e26;
+      --brown-dark: #4a2c1a;
+      --orange:     #ff7a18;
+      --amber:      #f4b400;
+      --cream:      #fff8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--cream);
+      color: #333;
+      scroll-behavior: smooth;
+    }
+
+    /* ── NAVBAR ── */
+    nav.navbar { background: var(--brown) !important; padding: 0 1rem; box-shadow: 0 3px 12px rgba(0,0,0,0.2); }
+    .navbar-brand { font-family: 'Playfair Display', serif; color: var(--amber) !important; font-size: 1.4rem; }
+    .nav-link { color: white !important; font-weight: 600; font-size: 15px; padding: 1rem 1.1rem !important; transition: color 0.2s; }
+    .nav-link:hover, .nav-link.active { color: var(--amber) !important; }
+    .navbar-toggler { border-color: rgba(255,255,255,0.4); }
+    .navbar-toggler-icon { filter: invert(1); }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 100px 20px;
+      background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)),
+        url("https://images.unsplash.com/photo-1550583724-b2692b85b150");
+      background-size: cover;
+      color: white;
+    }
+    .hero h1 { font-size: 50px; margin-bottom: 10px; }
+    .hero h3 { font-size: 22px; font-weight: 600; margin-bottom: 20px; }
+    .hero p  { font-size: 20px; margin-top: 20px; }
+    .hero button {
+      margin-top: 20px;
+      padding: 12px 30px;
+      border: none;
+      background: #ff7a18;
+      color: white;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .hero button:hover { background: #f4b400; }
+
+    /* Animated text */
+    .change_content::after {
+      content: '';
+      animation: changetext 20s infinite linear;
+      color: var(--amber); font-weight: bold;
+    }
+    @keyframes changetext {
+      0%  { content: 'TASTE THE FRESHNESS'; }
+      15% { content: 'PURE DAIRY GOODNESS'; }
+      30% { content: 'SWEET EVERY MOMENT'; }
+      45% { content: 'MADE WITH LOVE'; }
+      60% { content: 'FRESH FROM THE FARM'; }
+      75% { content: 'QUALITY YOU CAN TASTE'; }
+      100%{ content: 'EAT FRESH, LIVE WELL'; }
+    }
+
+    /* ── STATS STRIP ── */
+    .stats-strip { background: var(--brown); color: white; padding: 30px 0; }
+    .stat-item { text-align: center; padding: 10px; }
+    .stat-item h4 { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--amber); margin-bottom: 4px; }
+    .stat-item p  { font-size: 13px; color: rgba(255,255,255,0.8); margin: 0; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ── SECTIONS ── */
+    .section { padding: 70px 20px; text-align: center; }
+    .section h2 { font-family: 'Playfair Display', serif; color: var(--brown); margin-bottom: 8px; font-size: 2rem; }
+    .section-sub { color: #999; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 40px; }
+
+    /* ── CARDS ── */
+    .card {
+      border: none; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover { transform: translateY(-8px); box-shadow: 0 16px 36px rgba(107,62,38,0.18); }
+    .card .card-header {
+      background: var(--brown); color: white; font-weight: 700;
+      font-size: 14px; letter-spacing: 1.5px; text-align: center;
+      padding: 12px; border: none;
+    }
+    .card .card-body { padding: 14px; background: #fff; }
+    .card .img-wrap { overflow: hidden; height: 190px; border-radius: 8px; }
+    .card .img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+    .card:hover .img-wrap img { transform: scale(1.07); }
+    .card .card-footer {
+      background: var(--cream); color: var(--brown); font-weight: 600;
+      font-size: 13px; text-align: center; border-top: 2px solid var(--orange); padding: 12px;
+    }
+
+    /* ── ABOUT STRIP ── */
+    .about-strip {
+      background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+        url("https://images.unsplash.com/photo-1523473827533-2a64d0d36748") center/cover no-repeat;
+      padding: 80px 20px; text-align: center; color: white;
+    }
+    .about-strip h2 { font-family: 'Playfair Display', serif; font-size: 2.2rem; margin-bottom: 16px; }
+    .about-strip p { font-size: 16px; color: rgba(255,255,255,0.85); max-width: 650px; margin: 0 auto 28px; line-height: 1.8; }
+    .btn-about {
+      background: transparent; border: 2px solid var(--amber); color: var(--amber);
+      padding: 11px 32px; border-radius: 6px; font-weight: 700; font-size: 15px;
+      transition: all 0.25s; cursor: pointer;
+    }
+    .btn-about:hover { background: var(--amber); color: var(--brown-dark); }
+
+    /* ── WHY US ── */
+    .why-box {
+      background: white; border-radius: 16px; padding: 30px 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.07); text-align: center;
+      transition: transform 0.3s;
+    }
+    .why-box:hover { transform: translateY(-6px); }
+    .why-box i { font-size: 2.4rem; color: var(--orange); margin-bottom: 14px; display: block; }
+    .why-box h5 { font-family: 'Playfair Display', serif; color: var(--brown); margin-bottom: 8px; }
+    .why-box p { font-size: 13px; color: #777; margin: 0; }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials { background: var(--brown); padding: 70px 20px; text-align: center; }
+    .testimonials h2 { font-family: 'Playfair Display', serif; color: var(--amber); margin-bottom: 8px; font-size: 2rem; }
+    .testimonials .section-sub { color: rgba(255,255,255,0.5); }
+    .testi-card {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px; padding: 28px 24px; text-align: left; height: 100%;
+    }
+    .testi-card p { color: rgba(255,255,255,0.85); font-size: 14px; line-height: 1.7; margin-bottom: 16px; }
+    .testi-card .name { color: var(--amber); font-weight: 700; font-size: 14px; }
+    .testi-card .stars { color: var(--amber); font-size: 13px; margin-bottom: 12px; }
+
+    /* ── FOOTER ── */
+    footer { background: var(--brown-dark); color: rgba(255,255,255,0.8); padding: 50px 20px 20px; }
+    .footer-brand { font-family: 'Playfair Display', serif; color: var(--amber); font-size: 1.5rem; margin-bottom: 10px; }
+    .footer-desc { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.7; margin-bottom: 0; }
+    footer h6 { color: var(--amber); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; font-size: 13px; }
+    footer ul { list-style: none; padding: 0; }
+    footer ul li { margin-bottom: 8px; }
+    footer ul li a { color: rgba(255,255,255,0.6); text-decoration: none; font-size: 13px; transition: color 0.2s; }
+    footer ul li a:hover { color: var(--amber); }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; margin-top: 40px; font-size: 13px; color: rgba(255,255,255,0.4); text-align: center; }
+    .social-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.1); display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 15px; margin-right: 8px; transition: background 0.25s; text-decoration: none; }
+    .social-icon:hover { background: var(--orange); color: white; }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-md">
+    <div class="container">
+      <a class="navbar-brand text-white fw-bold" href="index.html">Gill Dairy & Sweets</a>
+      <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon" style="filter:invert(1)"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="products.html">Products</a></li>
+          <li class="nav-item"><a class="nav-link" href="gallery.html">Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Gill Dairy & Sweets</h1>
+    <h3>DO COME & <span class="change_content"></span></h3>
+    <p>Pure Dairy • Delicious Sweets • Tasty Fast Food</p>
+    <button onclick="location.href='products.html'">Order Now</button>
+  </div>
+
+  <!-- STATS STRIP -->
+  <div class="stats-strip">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <div class="stat-item">
+            <h4>30+</h4>
+            <p>Years of Service</p>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-item">
+            <h4>500+</h4>
+            <p>Happy Customers Daily</p>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-item">
+            <h4>50+</h4>
+            <p>Products Available</p>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-item">
+            <h4>100%</h4>
+            <p>Pure & Fresh</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAIRY SECTION -->
+  <div class="section" id="products">
+    <p class="section-sub"><i class="bi bi-droplet-half me-1"></i>Farm to Table</p>
+    <h2>Dairy Products</h2>
+    <div class="container mt-4">
+      <div class="row justify-content-center g-4">
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">FRESH MILK</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1582719471384-894fbb16e074" alt="Fresh Milk"></div></div>
+            <div class="card-footer">Pure farm fresh milk delivered daily.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">BUTTER</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1585238342028-78d387f4a707" alt="Butter"></div></div>
+            <div class="card-footer">Soft and creamy butter made from fresh milk.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">PANEER</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1615485290382-441e4d049cb5" alt="Paneer"></div></div>
+            <div class="card-footer">Fresh homemade paneer for healthy meals.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT STRIP -->
+  <div class="about-strip">
+    <div class="container">
+      <h2>Our Story Since 1995</h2>
+      <p>Gill Dairy & Sweets has been serving Ludhiana with the finest quality dairy products, handcrafted traditional sweets, and delicious fast food for over 30 years. Every product is made with love, care, and the freshest ingredients.</p>
+      <button class="btn-about" onclick="location.href='gallery.html'"><i class="bi bi-images me-2"></i>View Our Gallery</button>
+    </div>
+  </div>
+
+  <!-- SWEETS SECTION -->
+  <div class="section">
+    <p class="section-sub"><i class="bi bi-stars me-1"></i>Traditional Recipes</p>
+    <h2>Traditional Sweets</h2>
+    <div class="container mt-4">
+      <div class="row justify-content-center g-4">
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">GULAB JAMUN</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1604908177225-4c3d99e0e8d7" alt="Gulab Jamun"></div></div>
+            <div class="card-footer">Soft and delicious syrup soaked sweets.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">RASGULLA</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1617191519105-d07b98b10de6" alt="Rasgulla"></div></div>
+            <div class="card-footer">Sweet and juicy rasgullas made fresh daily.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">LADOO</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1606857521015-7f9fcf423740" alt="Ladoo"></div></div>
+            <div class="card-footer">Traditional Indian sweets loved by everyone.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">JALEBI</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0" alt="Jalebi"></div></div>
+            <div class="card-footer">Crispy, syrupy jalebis made fresh every morning.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">BARFI</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1666451347068-4b01af728806" alt="Barfi"></div></div>
+            <div class="card-footer">Rich and creamy barfi melts in your mouth.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">KAJU KATLI</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1643130565695-f57a3a8de73a" alt="Kaju Katli"></div></div>
+            <div class="card-footer">Premium cashew fudge, a festive favourite.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHY CHOOSE US -->
+  <div class="section" style="background:#fff;">
+    <p class="section-sub"><i class="bi bi-award me-1"></i>Our Promise</p>
+    <h2>Why Choose Us?</h2>
+    <div class="container mt-4">
+      <div class="row g-4">
+        <div class="col-12 col-sm-6 col-md-3">
+          <div class="why-box">
+            <i class="bi bi-patch-check-fill"></i>
+            <h5>100% Pure</h5>
+            <p>No additives, no preservatives. Just pure natural goodness in every product.</p>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+          <div class="why-box">
+            <i class="bi bi-clock-fill"></i>
+            <h5>Fresh Daily</h5>
+            <p>Everything is made fresh every single day. We never compromise on freshness.</p>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+          <div class="why-box">
+            <i class="bi bi-heart-fill"></i>
+            <h5>Made With Love</h5>
+            <p>Family recipes passed down generations, prepared with passion and care.</p>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+          <div class="why-box">
+            <i class="bi bi-truck"></i>
+            <h5>Fast Delivery</h5>
+            <p>Quick and reliable delivery straight to your doorstep across Ludhiana.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAST FOOD SECTION -->
+  <div class="section">
+    <p class="section-sub"><i class="bi bi-fire me-1"></i>Hot & Fresh</p>
+    <h2>Fast Food</h2>
+    <div class="container mt-4">
+      <div class="row justify-content-center g-4">
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">BURGER</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1550547660-d9450f859349" alt="Burger"></div></div>
+            <div class="card-footer">Hot and tasty burgers made fresh.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">PIZZA</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1548365328-9f547fb0953c" alt="Pizza"></div></div>
+            <div class="card-footer">Cheesy pizza with fresh toppings.</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card h-100">
+            <div class="card-header">FRENCH FRIES</div>
+            <div class="card-body"><div class="img-wrap"><img src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877" alt="French Fries"></div></div>
+            <div class="card-footer">Crispy golden fries served hot.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TESTIMONIALS -->
+  <div class="testimonials">
+    <p class="section-sub">What People Say</p>
+    <h2>Customer Reviews</h2>
+    <div class="container mt-4">
+      <div class="row g-4 justify-content-center">
+        <div class="col-12 col-md-4">
+          <div class="testi-card">
+            <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+            <p>"Best paneer in all of Ludhiana! We have been buying from Gill Dairy for over 10 years and the quality never drops."</p>
+            <span class="name">— Harpreet Singh</span>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="testi-card">
+            <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+            <p>"Their gulab jamun and jalebi are absolutely divine. We always order sweets from here for every family celebration."</p>
+            <span class="name">— Simran Kaur</span>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="testi-card">
+            <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i></div>
+            <p>"Fresh milk every morning and the butter is just incredible. Gill Dairy is a blessing for our family. Highly recommended!"</p>
+            <span class="name">— Rajveer Sharma</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT STRIP -->
+  <div class="section" id="contact" style="background: var(--cream);">
+    <p class="section-sub"><i class="bi bi-telephone me-1"></i>Get In Touch</p>
+    <h2>Visit Us or Order Now</h2>
+    <div class="container mt-4">
+      <div class="row justify-content-center g-4">
+        <div class="col-12 col-md-4">
+          <div class="why-box">
+            <i class="bi bi-geo-alt-fill"></i>
+            <h5>Our Location</h5>
+            <p>Main Bazar, Model Town<br>Ludhiana, Punjab, India</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="why-box">
+            <i class="bi bi-clock-fill"></i>
+            <h5>Opening Hours</h5>
+            <p>Monday – Saturday: 7am – 10pm<br>Sunday: 8am – 9pm</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="why-box">
+            <i class="bi bi-telephone-fill"></i>
+            <h5>Call Us</h5>
+            <p>+91 98765 43210<br>+91 91234 56789</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-12 col-md-4">
+          <div class="footer-brand">🥛 Gill Dairy & Sweets</div>
+          <p class="footer-desc">Serving Ludhiana with pure dairy, handcrafted sweets and hot fast food since 1995. Quality and freshness you can always trust.</p>
+          <div class="mt-3">
+            <a href="#" class="social-icon"><i class="bi bi-facebook"></i></a>
+            <a href="#" class="social-icon"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="social-icon"><i class="bi bi-whatsapp"></i></a>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <h6>Quick Links</h6>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="#products">Products</a></li>
+            <li><a href="gallery.html">Gallery</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6>Our Products</h6>
+          <ul>
+            <li><a href="#">Fresh Milk & Butter</a></li>
+            <li><a href="#">Paneer & Dahi</a></li>
+            <li><a href="#">Gulab Jamun & Ladoo</a></li>
+            <li><a href="#">Jalebi & Barfi</a></li>
+            <li><a href="#">Burgers & Pizza</a></li>
+          </ul>
+        </div>
+        <div class="col-12 col-md-3">
+          <h6>Contact</h6>
+          <ul>
+            <li><a href="#"><i class="bi bi-geo-alt me-1"></i>Model Town, Ludhiana</a></li>
+            <li><a href="#"><i class="bi bi-telephone me-1"></i>+91 98765 43210</a></li>
+            <li><a href="#"><i class="bi bi-envelope me-1"></i><span class="__cf_email__" data-cfemail="dcbbb5b0b0b8bdb5aea59cb9b1bdb5b0f2bfb3b1">[email&#160;protected]</span></a></li>
+            <li><a href="#"><i class="bi bi-clock me-1"></i>7am – 10pm Daily</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        © 2026 Gill Dairy & Sweets, Ludhiana &nbsp;|&nbsp; Taste the Freshness
+      </div>
+    </div>
+  </footer>
+
+
+  <script data-cfasync="fa

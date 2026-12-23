@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery – Gill Dairy & Sweets</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --brown:      #6b3e26;
+      --brown-dark: #4a2c1a;
+      --orange:     #ff7a18;
+      --amber:      #f4b400;
+      --cream:      #fff8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body { font-family: 'Nunito', sans-serif; background: var(--cream); color: #333; }
+
+    /* NAVBAR */
+    nav.navbar { background: var(--brown) !important; padding: 0 1rem; box-shadow: 0 3px 12px rgba(0,0,0,0.2); }
+    .navbar-brand { font-family: 'Playfair Display', serif; color: var(--amber) !important; font-size: 1.4rem; }
+    .nav-link { color: white !important; font-weight: 600; font-size: 15px; padding: 1rem 1.1rem !important; transition: color 0.2s; }
+    .nav-link:hover, .nav-link.active { color: var(--amber) !important; }
+    .navbar-toggler { border-color: rgba(255,255,255,0.4); }
+    .navbar-toggler-icon { filter: invert(1); }
+
+    /* GALLERY HERO */
+    .gallery-hero {
+      background: linear-gradient(rgba(0,0,0,0.55), rgba(74,44,26,0.65)),
+        url("https://images.unsplash.com/photo-1606491956689-2ea866880c84") center/cover no-repeat;
+      padding: 80px 20px;
+      text-align: center;
+      color: white;
+    }
+    .gallery-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 10px; }
+    .gallery-hero p  { font-size: 16px; color: rgba(255,255,255,0.8); }
+
+    /* FILTER BUTTONS */
+    .filter-bar { padding: 40px 20px 10px; text-align: center; }
+    .filter-bar .btn-filter {
+      background: white; border: 2px solid var(--brown); color: var(--brown);
+      border-radius: 20px; padding: 7px 22px; font-size: 13px; font-weight: 700;
+      margin: 5px; cursor: pointer; transition: all 0.25s;
+    }
+    .filter-bar .btn-filter:hover,
+    .filter-bar .btn-filter.active { background: var(--brown); color: white; }
+
+    /* GALLERY GRID */
+    .gallery-section { padding: 30px 20px 60px; }
+
+    .gallery-item {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      cursor: pointer;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s ease;
+    }
+
+    .gallery-item:hover img { transform: scale(1.08); }
+
+    .gallery-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(107,62,38,0.85) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: flex; align-items: flex-end; padding: 18px;
+    }
+
+    .gallery-item:hover .gallery-overlay { opacity: 1; }
+
+    .gallery-overlay span {
+      color: white; font-weight: 700; font-size: 15px; letter-spacing: 0.5px;
+    }
+
+    .gallery-overlay i { color: var(--amber); margin-right: 6px; }
+
+    /* LIGHTBOX */
+    .lightbox-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0,0,0,0.9);
+      align-items: center; justify-content: center;
+    }
+    .lightbox-overlay.active { display: flex; }
+    .lightbox-overlay img {
+      max-width: 90vw; max-height: 85vh;
+      border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .lightbox-close {
+      position: absolute; top: 20px; right: 28px;
+      color: white; font-size: 2.2rem; cursor: pointer;
+      background: none; border: none; line-height: 1;
+    }
+    .lightbox-caption {
+      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+      color: var(--amber); font-size: 15px; font-weight: 700; letter-spacing: 1px;
+    }
+
+    /* FOOTER */
+    footer { background: var(--brown-dark); color: rgba(255,255,255,0.8); text-align: center; padding: 28px 20px; }
+    footer span { color: var(--amber); font-weight: 700; }
+    .footer-links a { color: rgba(255,255,255,0.6); text-decoration: none; margin: 0 10px; font-size: 13px; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--amber); }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-md">
+    <div class="container">
+      <a class="navbar-brand text-white fw-bold" href="index.html">Gill Dairy & Sweets</a>
+      <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon" style="filter:invert(1)"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="products.html">Products</a></li>
+          <li class="nav-item"><a class="nav-link active" href="gallery.html">Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="gallery-hero">
+    <h1>Our Gallery</h1>
+    <p>A glimpse into our fresh products, sweets & store</p>
+  </div>
+
+  <!-- FILTER -->
+  <div class="filter-bar">
+    <button class="btn-filter active" onclick="filterGallery('all', this)">All</button>
+    <button class="btn-filter" onclick="filterGallery('dairy', this)">Dairy</button>
+    <button class="btn-filter" onclick="filterGallery('sweets', this)">Sweets</button>
+    <button class="btn-filter" onclick="filterGallery('fastfood', this)">Fast Food</button>
+    <button class="btn-filter" onclick="filterGallery('store', this)">Our Store</button>
+  </div>
+
+  <!-- GALLERY GRID -->
+  <div class="gallery-section">
+    <div class="container">
+      <div class="row g-3" id="galleryGrid">
+
+        <!-- DAIRY -->
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="dairy">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="milk badam.webp" alt="Fresh Milk">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Fresh Milk</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="dairy">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="butter.jpg" alt="Butter">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Butter</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="dairy">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="paneer.webp" alt="Paneer">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Paneer</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="dairy">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="GILL DAIRY PICTURE.webp" alt="Dairy Farm">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Our Dairy Farm</span></div>
+          </div>
+        </div>
+
+        <!-- SWEETS -->
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="GULAB JAMUN.webp" alt="Gulab Jamun">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Gulab Jamun</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="RESGULLA.jpg" alt="Rasgulla">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Rasgulla</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="Laddo.png" alt="Ladoo">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Ladoo</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="jalebi.jpg" alt="Jalebi">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Jalebi</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="plain burfi.webp" alt="Barfi">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Barfi</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="sweets">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="kaju katli.avif" alt="Kaju Katli">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Kaju Katli</span></div>
+          </div>
+        </div>
+
+        <!-- FAST FOOD -->
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="fastfood">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="https://images.unsplash.com/photo-1550547660-d9450f859349" alt="Burger">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Burger</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="fastfood">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="PIZZA.jpg" alt="Pizza">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Pizza</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="fastfood">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877" alt="French Fries">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>French Fries</span></div>
+          </div>
+        </div>
+
+        <!-- STORE -->
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="store">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="2 picture.avif" alt="Our Store">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Our Store</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="store">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5" alt="Kitchen">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Our Kitchen</span></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3 gallery-col" data-cat="store">
+          <div class="gallery-item" onclick="openLight(this)">
+            <img src="https://images.unsplash.com/photo-1581349485608-9469926a8e5e" alt="Team">
+            <div class="gallery-overlay"><span><i class="bi bi-zoom-in"></i>Our Team</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox-overlay" id="lightbox" onclick="closeLight(event)">
+    <button class="lightbox-close" onclick="document.getElementById('lightbox').classList.remove('active')">&times;</button>
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-links mb-2">
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="index.html#contact">Contact</a>
+    </div>
+    <p style="font-size:13px;">© 2026 <span>Gill Dairy & Sweets</span> — Taste the Freshness</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function filterGallery(cat, btn) {
+      document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.gallery-col').forEach(col => {
+        if (cat === 'all' || col.dataset.cat === cat) {
+          col.style.display = '';
+        } else {
+          col.style.display = 'none';
+        }
+      });
+    }
+
+    function openLight(el) {
+      const img = el.querySelector('img');
+      const cap = el.querySelector('.gallery-overlay span').textContent.trim();
+      document.getElementById('lightboxImg').src = img.src;
+      document.getElementById('lightboxCaption').textContent = cap.replace('', '').trim();
+      document.getElementById('lightbox').classList.add('active');
+    }
+
+    function closeLight(e) {
+      if (e.target === document.getElementById('lightbox')) {
+        document.getElementById('lightbox').classList.remove('active');
+      }
+    }
+  </script>
+</body>
+
+</html>

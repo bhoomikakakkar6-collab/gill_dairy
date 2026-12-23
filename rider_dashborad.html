@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rider App – Gill Dairy & Sweets</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+/* ══════════════════════════════════════════
+   GLOBAL VARIABLES & RESET
+══════════════════════════════════════════ */
+:root {
+  --brown:      #6b3e26;
+  --brown-dark: #4a2c1a;
+  --orange:     #ff7a18;
+  --amber:      #f4b400;
+  --cream:      #fff8f0;
+  --green:      #28a745;
+  --red:        #dc3545;
+  --blue:       #1a6b9a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--cream);color:#333;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(107,62,38,.2);border-radius:10px;}
+
+/* ══════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════ */
+.topbar{
+  background:var(--brown);padding:0 1.5rem;height:62px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 3px 14px rgba(0,0,0,.22);position:sticky;top:0;z-index:500;
+}
+.topbar-brand{font-family:'Playfair Display',serif;color:var(--amber);font-size:1.25rem;text-decoration:none;cursor:pointer;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.notif-btn{
+  background:rgba(255,255,255,.1);border:none;border-radius:50%;
+  width:38px;height:38px;color:white;font-size:17px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;cursor:pointer;transition:background .2s;
+}
+.notif-btn:hover{background:rgba(255,255,255,.2);}
+.notif-badge{position:absolute;top:4px;right:4px;width:9px;height:9px;background:var(--orange);border-radius:50%;border:2px solid var(--brown);}
+.topbar-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--amber);color:var(--brown-dark);
+  font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+
+/* ══════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════ */
+.layout{display:flex;min-height:calc(100vh - 62px);}
+
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+.sidebar{
+  width:230px;flex-shrink:0;background:var(--brown-dark);
+  padding:24px 0;display:flex;flex-direction:column;
+  position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;
+}
+.rider-profile-mini{text-align:center;padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:16px;}
+.avatar-lg{
+  width:72px;height:72px;border-radius:50%;
+  background:linear-gradient(135deg,var(--amber),var(--orange));
+  color:var(--brown-dark);font-size:26px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 12px;box-shadow:0 4px 14px rgba(244,180,0,.35);
+}
+.rider-profile-mini h6{color:white;font-weight:700;font-size:15px;margin-bottom:2px;}
+.rider-profile-mini small{color:rgba(255,255,255,.5);font-size:12px;}
+.status-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;}
+.toggle-pill{width:46px;height:24px;background:#555;border-radius:50px;position:relative;cursor:pointer;transition:background .3s;}
+.toggle-pill.online{background:var(--green);}
+.toggle-pill::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:left .3s;}
+.toggle-pill.online::after{left:calc(100% - 21px);}
+.status-label{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);}
+.status-label.online{color:#5fde7a;}
+.sidebar-nav{flex:1;}
+.sidebar-nav a{
+  display:flex;align-items:center;gap:12px;padding:12px 22px;
+  color:rgba(255,255,255,.65);text-decoration:none;font-size:14px;font-weight:600;
+  border-left:3px solid transparent;transition:all .2s;cursor:pointer;
+}
+.sidebar-nav a:hover{color:white;background:rgba(255,255,255,.06);}
+.sidebar-nav a.active{color:var(--amber);border-left-color:var(--amber);background:rgba(244,180,0,.08);}
+.sidebar-nav a i{font-size:17px;width:20px;text-align:center;flex-shrink:0;}
+.sidebar-footer{padding:16px 22px;border-top:1px solid rgba(255,255,255,.1);}
+.sidebar-footer a{
+  display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.5);
+  text-decoration:none;font-size:13px;font-weight:600;transition:color .2s;cursor:pointer;
+}
+.sidebar-footer a:hover{color:var(--orange);}
+
+/* ══════════════════════════════════════════
+   MAIN / VIEWS
+══════════════════════════════════════════ */
+.main-content{flex:1;overflow-x:hidden;}
+.view{display:none;padding:28px;animation:fadeIn .22s ease;}
+.view.active{display:block;}
+.view-map{display:none;padding:0;height:calc(100vh - 62px);position:relative;flex-direction:column;}
+.view-map.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ══════════════════════════════════════════
+   COMMON COMPONENTS
+══════════════════════════════════════════ */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.page-header h4{font-family:'Playfair Display',serif;color:var(--brown);font-size:1.55rem;}
+.page-header .sub{color:#999;font-size:13px;margin-top:2px;}
+
+/* STAT CARD */
+.stat-card{
+  background:white;border-radius:16px;padding:20px 22px;
+  box-shadow:0 4px 18px rgba(0,0,0,.07);
+  display:flex;align-items:center;gap:16px;
+  transition:transform .25s,box-shadow .25s;
+}
+.stat-card:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(107,62,38,.14);}
+.stat-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.stat-icon.brown{background:rgba(107,62,38,.1);color:var(--brown);}
+.stat-icon.orange{background:rgba(255,122,24,.1);color:var(--orange);}
+.stat-icon.amber{background:rgba(244,180,0,.12);color:#c49000;}
+.stat-icon.green{background:rgba(40,167,69,.1);color:var(--green);}
+.stat-icon.blue{background:rgba(26,107,154,.1);color:var(--blue);}
+.stat-card h3{font-size:1.6rem;font-weight:700;color:var(--brown-dark);margin:0;line-height:1;}
+.stat-card p{font-size:12px;color:#999;margin:4px 0 0;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+.trend{font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;}
+.trend.up{background:rgba(40,167,69,.1);color:var(--green);}
+.trend.down{background:rgba(220,53,69,.1);color:var(--red);}
+
+/* SECTION CARD */
+.section-card{background:white;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.07);overflow:hidden;margin-bottom:22px;}
+.section-card-header{
+  padding:16px 22px;border-bottom:1px solid #f0e6dc;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.section-card-header h6{font-family:'Playfair Display',serif;color:var(--brown);font-size:1rem;margin:0;}
+.section-card-header a,.section-card-header small{font-size:12px;color:#aaa;text-decoration:none;}
+
+/* BADGES */
+.badge-status{font-size:11px;font-weight:700;border-radius:8px;padding:4px 10px;white-space:nowrap;}
+.badge-status.pending{background:rgba(244,180,0,.12);color:#b88b00;}
+.badge-status.transit{background:rgba(255,122,24,.12);color:var(--orange);}
+.badge-status.delivered{background:rgba(40,167,69,.12);color:var(--green);}
+.badge-status.cancelled{background:rgba(220,53,69,.12);color:var(--red);}
+
+/* BUTTONS */
+.btn-brown{background:var(--brown);color:white;border:none;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-brown:hover{background:var(--orange);}
+.btn-amber{background:var(--amber);border:none;color:var(--brown-dark);font-weight:700;padding:10px 24px;border-radius:10px;cursor:pointer;transition:all .2s;}
+.btn-amber:hover{background:var(--orange);color:white;}
+.btn-danger-outline{background:none;border:1.5px solid var(--red);color:var(--red);border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-danger-outline:hover{background:var(--red);color:white;}
+.btn-sm-action{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .2s;}
+.btn-accept{background:var(--green);color:white;}
+.btn-accept:hover{background:#1e7a38;}
+.btn-navigate-sm{background:var(--brown);color:white;}
+.btn-navigate-sm:hover{background:var(--orange);}
+.btn-delivered{background:var(--amber);color:var(--brown-dark);}
+.btn-delivered:hover{background:var(--orange);color:white;}
+.btn-details{background:#f0e8e0;color:var(--brown);}
+.btn-details:hover{background:#e8d8cc;}
+.btn-cancel-sm{background:rgba(220,53,69,.1);color:var(--red);}
+.btn-cancel-sm:hover{background:rgba(220,53,69,.2);}
+.btn-edit-section{background:var(--cream);border:1.5px solid #e8d5c4;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--brown);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .2s;}
+.btn-edit-section:hover{background:var(--brown);color:white;border-color:var(--brown);}
+.btn-save{background:var(--brown);color:white;border:none;border-radius:12px;padding:12px 32px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-save:hover{background:var(--orange);}
+
+/* FORMS */
+.form-label-custom{font-size:11px;font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px;}
+.form-ctrl{border:1.5px solid #e8d5c4;border-radius:10px;padding:10px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:#333;background:white;outline:none;width:100%;transition:border-color .2s;}
+.form-ctrl:focus{border-color:var(--brown);}
+.form-ctrl:disabled,.form-ctrl[readonly]{background:var(--cream);color:#999;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 22px;}
+.form-grid .form-group{display:flex;flex-direction:column;}
+.form-grid .form-group.full{grid-column:1/-1;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+
+/* MODAL */
+.modal-content{border-radius:18px;border:none;}
+.modal-header{background:var(--brown);border-radius:18px 18px 0 0;padding:18px 24px;}
+.modal-header .modal-title{font-family:'Playfair Display',serif;color:var(--amber);font-size:1.1rem;}
+.modal-header .btn-close{filter:invert(1);}
+.detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:11px 0;border-bottom:1px solid #faf4ee;}
+.detail-row:last-child{border-bottom:none;}
+.detail-row .lbl{font-size:12px;color:#999;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.detail-row .val{font-size:14px;font-weight:700;color:#222;text-align:right;max-width:60%;}
+
+/* TOGGLE SWITCH */
+.sw{width:44px;height:24px;background:#ddd;border-radius:50px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0;}
+.sw.on{background:var(--green);}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:left .3s;}
+.sw.on::after{left:23px;}
+
+/* ══════════════════════════════════════════
+   VIEW: DASHBOARD
+══════════════════════════════════════════ */
+.active-order-card{
+  background:linear-gradient(135deg,var(--brown) 0%,var(--brown-dark) 100%);
+  border-radius:18px;padding:24px;color:white;
+  box-shadow:0 8px 30px rgba(107,62,38,.35);position:relative;overflow:hidden;
+}
+.active-order-card::before{content:'';position:absolute;top:-30px;right:-30px;width:140px;height:140px;border-radius:50%;background:rgba(244,180,0,.1);}
+.live-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+.order-meta-list{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;}
+.order-meta-list span{font-size:13px;display:flex;align-items:center;gap:6px;}
+.order-meta-list i{color:var(--amber);}
+.progress-steps{display:flex;align-items:center;margin-top:20px;}
+.step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;}
+.step-dot{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);border:2.5px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,.6);z-index:2;transition:all .3s;}
+.step.done .step-dot{background:var(--amber);border-color:var(--amber);color:var(--brown-dark);}
+.step.active .step-dot{background:var(--orange);border-color:var(--orange);color:white;box-shadow:0 0 0 5px rgba(255,122,24,.25);}
+.step-line{position:absolute;top:14px;left:50%;right:-50%;height:2px;background:rgba(255,255,255,.15);z-index:1;}
+.step.done .step-line{background:var(--amber);}
+.step:last-child .step-line{display:none;}
+.step-label{font-size:10px;color:rgba(255,255,255,.6);margin-top:6px;font-weight:600;}
+.step.done .step-label,.step.active .step-label{color:white;}
+.btn-complete{background:var(--amber);border:none;color:var(--brown-dark);font-weight:700;padding:9px 24px;border-radius:10px;font-size:14px;cursor:pointer;transition:all .25s;margin-top:18px;}
+.btn-complete:hover{background:var(--orange);color:white;}
+
+.map-preview-card{background:white;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.07);}
+.map-preview-img{
+  height:220px;
+  background:linear-gradient(rgba(255,248,240,.55),rgba(255,248,240,.55)),
+    url("https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800") center/cover;
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.map-pin-anim{width:48px;height:48px;border-radius:50%;background:var(--orange);color:white;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(255,122,24,.2);animation:float 2.5s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.map-eta-badge{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:var(--brown-dark);color:white;border-radius:20px;padding:6px 18px;font-size:12px;font-weight:700;white-space:nowrap;}
+.map-eta-badge span{color:var(--amber);}
+.map-card-footer{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;}
+.map-card-footer h6{font-weight:700;color:var(--brown);margin:0;font-size:14px;}
+.map-card-footer small{color:#999;font-size:12px;}
+.btn-navigate{background:var(--brown);color:white;border:none;border-radius:8px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-navigate:hover{background:var(--orange);}
+
+.order-row{display:flex;align-items:center;gap:14px;padding:13px 22px;border-bottom:1px solid #faf4ee;transition:background .2s;}
+.order-row:last-child{border-bottom:none;}
+.order-row:hover{background:#fffaf5;}
+.order-num{font-size:12px;font-weight:700;color:var(--brown);background:rgba(107,62,38,.08);border-radius:6px;padding:4px 8px;white-space:nowrap;}
+.order-info{flex:1;min-width:0;}
+.order-info .name{font-size:14px;font-weight:700;color:#222;margin-bottom:2px;}
+.order-info .addr{font-size:11px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.order-amt{font-size:14px;font-weight:700;color:var(--brown-dark);white-space:nowrap;}
+
+.bar-chart-dash{display:flex;align-items:flex-end;gap:8px;height:80px;margin-top:14px;}
+.bar-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar-d{width:100%;border-radius:6px 6px 0 0;background:var(--amber);opacity:.4;min-height:4px;transition:opacity .3s;}
+.bar-d.today{opacity:1;background:var(--orange);}
+.bar-day:hover .bar-d{opacity:.8;}
+.bar-day-lbl{font-size:10px;color:#aaa;font-weight:700;}
+.earnings-total-dash{font-size:2rem;font-weight:700;color:var(--brown-dark);margin-bottom:4px;}
+
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 22px;border-bottom:1px solid #faf4ee;}
+.activity-item:last-child{border-bottom:none;}
+.activity-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-top:2px;}
+.activity-icon.green{background:rgba(40,167,69,.1);color:var(--green);}
+.activity-icon.orange{background:rgba(255,122,24,.1);color:var(--orange);}
+.activity-icon.amber{background:rgba(244,180,0,.12);color:#c49000;}
+.activity-icon.brown{background:rgba(107,62,38,.1);color:var(--brown);}
+.activity-info .title{font-size:13px;font-weight:700;color:#222;margin-bottom:2px;}
+.activity-info .time{font-size:11px;color:#bbb;}
+.activity-amount{margin-left:auto;font-size:13px;font-weight:700;}
+.activity-amount.plus{color:var(--green);}
+
+/* ══════════════════════════════════════════
+   VIEW: ORDERS
+══════════════════════════════════════════ */
+.search-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.search-bar input,.search-bar select{
+  border:1.5px solid #e8d5c4;border-radius:10px;padding:9px 14px;
+  font-family:'Nunito',sans-serif;font-size:13px;outline:none;background:white;color:#333;
+}
+.search-bar input{flex:1;min-width:180px;}
+.search-bar input:focus,.search-bar select:focus{border-color:var(--brown);}
+.tab-bar{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;}
+.tab-btn{background:white;border:1.5px solid #e8d5c4;border-radius:20px;padding:6px 18px;font-size:13px;font-weight:700;color:#888;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--brown);border-color:var(--brown);color:white;}
+.tab-count{background:var(--orange);color:white;border-radius:10px;font-size:10px;padding:1px 6px;margin-left:4px;}
+
+.order-card{background:white;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.07);padding:18px 20px;margin-bottom:14px;transition:transform .2s,box-shadow .2s;border-left:4px solid transparent;}
+.order-card:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(107,62,38,.13);}
+.order-card.border-pending{border-left-color:var(--amber);}
+.order-card.border-transit{border-left-color:var(--orange);}
+.order-card.border-delivered{border-left-color:var(--green);}
+.order-card.border-cancelled{border-left-color:var(--red);}
+.oc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.oc-id{font-size:13px;font-weight:700;color:var(--brown);}
+.oc-time{font-size:11px;color:#bbb;}
+.oc-body{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.oc-icon{width:46px;height:46px;border-radius:12px;background:rgba(107,62,38,.08);color:var(--brown);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.oc-info{flex:1;min-width:0;}
+.oc-info .name{font-size:15px;font-weight:700;color:#222;margin-bottom:3px;}
+.oc-info .items{font-size:12px;color:#888;margin-bottom:5px;}
+.oc-meta{display:flex;flex-wrap:wrap;gap:12px;}
+.oc-meta span{font-size:12px;color:#999;display:flex;align-items:center;gap:4px;}
+.oc-meta i{color:var(--brown);font-size:12px;}
+.oc-right{text-align:right;flex-shrink:0;}
+.oc-amt{font-size:16px;font-weight:700;color:var(--brown-dark);}
+.oc-pay{font-size:11px;color:#bbb;margin-top:2px;}
+.oc-fee{font-size:12px;color:var(--green);font-weight:700;margin-top:4px;}
+.oc-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+.empty-state{text-align:center;padding:60px 20px;color:#bbb;}
+.empty-state i{font-size:3rem;display:block;margin-bottom:12px;}
+
+/* ══════════════════════════════════════════
+   VIEW: MAP
+══════════════════════════════════════════ */
+#leaflet-map{flex:1;z-index:1;}
+.map-overlay-panel{
+  position:absolute;top:14px;left:14px;z-index:1000;
+  background:white;border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.18);
+  width:290px;overflow:hidden;
+}
+.mop-header{background:var(--brown);padding:14px 18px;}
+.mop-header .live-label{margin-bottom:6px;}
+.mop-header h6{color:white;font-family:'Playfair Display',serif;font-size:1rem;margin:0;}
+.mop-body{padding:14px 18px;}
+.mop-info-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:13px;color:#555;}
+.mop-info-row i{color:var(--brown);width:16px;text-align:center;flex-shrink:0;}
+.eta-strip{background:var(--cream);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;margin-top:12px;}
+.eta-item{text-align:center;}
+.eta-item .v{font-size:1.1rem;font-weight:700;color:var(--brown-dark);}
+.eta-item .l{font-size:10px;color:#aaa;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.mop-actions{display:flex;gap:8px;padding:0 18px 16px;}
+.btn-nav-full{flex:1;background:var(--brown);color:white;border:none;border-radius:10px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .2s;}
+.btn-nav-full:hover{background:var(--orange);}
+.btn-call-map{background:rgba(40,167,69,.1);color:var(--green);border:1.5px solid var(--green);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;transition:all .2s;}
+.btn-call-map:hover{background:var(--green);color:white;}
+.map-stats-row{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:10px;}
+.stat-chip{background:white;border-radius:12px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.15);text-align:center;min-width:90px;}
+.stat-chip .v{font-size:1rem;font-weight:700;color:var(--brown-dark);}
+.stat-chip .l{font-size:10px;color:#aaa;font-weight:600;text-transform:uppercase;}
+.toggle-panel-btn{position:absolute;top:14px;right:14px;z-index:1000;background:white;border:none;border-radius:10px;width:40px;height:40px;box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer;color:var(--brown);font-size:17px;display:flex;align-items:center;justify-content:center;transition:background .2s;}
+.toggle-panel-btn:hover{background:var(--amber);}
+
+/* ══════════════════════════════════════════
+   VIEW: EARNINGS
+══════════════════════════════════════════ */
+.earn-hero{background:linear-gradient(135deg,var(--brown) 0%,var(--brown-dark) 100%);border-radius:20px;padding:28px;color:white;margin-bottom:24px;position:relative;overflow:hidden;box-shadow:0 8px 30px rgba(107,62,38,.35);}
+.earn-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(244,180,0,.08);}
+.earn-hero .label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:8px;}
+.earn-hero .amount{font-family:'Playfair Display',serif;font-size:3rem;line-height:1;margin-bottom:6px;}
+.earn-hero .sub{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:20px;}
+.earn-meta{display:flex;flex-wrap:wrap;gap:20px;}
+.earn-meta-item .v{font-size:1.2rem;font-weight:700;}
+.earn-meta-item .l{font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;}
+.btn-withdraw{background:var(--amber);border:none;color:var(--brown-dark);font-weight:700;padding:11px 28px;border-radius:12px;font-size:14px;cursor:pointer;transition:all .25s;margin-top:20px;}
+.btn-withdraw:hover{background:var(--orange);color:white;}
+.period-tabs{display:flex;gap:6px;margin-bottom:20px;}
+.period-btn{background:white;border:1.5px solid #e8d5c4;border-radius:20px;padding:6px 18px;font-size:13px;font-weight:700;color:#888;cursor:pointer;transition:all .2s;}
+.period-btn.active{background:var(--brown);border-color:var(--brown);color:white;}
+.chart-area{padding:22px;overflow-x:auto;}
+.bar-chart-h{display:flex;align-items:flex-end;gap:10px;height:140px;min-width:400px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:40px;}
+.bar-outer{width:100%;border-radius:8px 8px 0 0;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;}
+.bar-outer.amber-bar{background:linear-gradient(to top,var(--amber),#f9d05e);}
+.bar-outer.orange-bar{background:linear-gradient(to top,var(--orange),#ff9f55);}
+.bar-outer .bar-val{font-size:9px;font-weight:700;color:white;position:absolute;top:6px;}
+.bar-lbl{font-size:11px;color:#aaa;font-weight:700;}
+.bar-lbl.today-lbl{color:var(--orange);font-weight:800;}
+.breakdown-item{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid #faf4ee;}
+.breakdown-item:last-child{border-bottom:none;}
+.bd-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.bd-info{flex:1;}
+.bd-info .name{font-size:14px;font-weight:700;color:#222;margin-bottom:2px;}
+.bd-info .desc{font-size:11px;color:#aaa;}
+.bd-amount{font-size:15px;font-weight:700;}
+.bd-amount.plus{color:var(--green);}
+.bd-amount.minus{color:var(--red);}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--cream);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);padding:11px 18px;text-align:left;}
+td{padding:12px 18px;font-size:13px;border-bottom:1px solid #faf4ee;color:#444;}
+tr:last-child td{border-bottom:none;}
+.payout-status{font-size:11px;font-weight:700;border-radius:8px;padding:4px 10px;display:inline-block;}
+.payout-status.paid{background:rgba(40,167,69,.12);color:var(--green);}
+.payout-status.processing{background:rgba(26,107,154,.12);color:var(--blue);}
+
+/* ══════════════════════════════════════════
+   VIEW: HISTORY
+══════════════════════════════════════════ */
+.summary-strip{background:var(--brown);border-radius:16px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:24px;margin-bottom:24px;}
+.sum-item{text-align:center;flex:1;min-width:80px;}
+.sum-item .v{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--amber);}
+.sum-item .l{font-size:11px;color:rgba(255,255,255,.6);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.filter-bar input,.filter-bar select{border:1.5px solid #e8d5c4;border-radius:10px;padding:9px 14px;font-family:'Nunito',sans-serif;font-size:13px;outline:none;background:white;color:#333;}
+.filter-bar input[type=text]{flex:1;min-width:160px;}
+.btn-export{background:var(--brown);color:white;border:none;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .2s;white-space:nowrap;}
+.btn-export:hover{background:var(--orange);}
+.day-group{margin-bottom:22px;}
+.day-label{font-size:12px;font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.day-label::after{content:'';flex:1;height:1px;background:#e8d5c4;}
+.day-summary{font-size:12px;color:#aaa;margin-left:6px;font-weight:600;}
+.hist-row{background:white;border-radius:14px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;gap:14px;box-shadow:0 3px 12px rgba(0,0,0,.06);transition:transform .2s;border-left:4px solid var(--green);}
+.hist-row.cancelled{border-left-color:var(--red);}
+.hist-row:hover{transform:translateY(-2px);}
+.hist-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:rgba(40,167,69,.1);color:var(--green);}
+.hist-row.cancelled .hist-icon{background:rgba(220,53,69,.1);color:var(--red);}
+.hist-info{flex:1;min-width:0;}
+.hist-info .hid{font-size:12px;font-weight:700;color:var(--brown);}
+.hist-info .hname{font-size:14px;font-weight:700;color:#222;}
+.hist-info .haddr{font-size:11px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hist-right{text-align:right;flex-shrink:0;}
+.hist-right .hamt{font-size:15px;font-weight:700;color:var(--brown-dark);}
+.hist-right .hfee{font-size:12px;color:var(--green);font-weight:700;}
+.hist-right .htime{font-size:11px;color:#bbb;}
+.hist-right .hstar{font-size:12px;color:var(--amber);}
+.pg-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 0;}
+.pg-btn{background:white;border:1.5px solid #e8d5c4;border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;color:var(--brown);transition:all .2s;}
+.pg-btn.active,.pg-btn:hover{background:var(--brown);color:white;border-color:var(--brown);}
+
+/* ══════════════════════════════════════════
+   VIEW: RATING
+══════════════════════════════════════════ */
+.rating-hero{background:linear-gradient(135deg,var(--brown) 0%,var(--brown-dark) 100%);border-radius:22px;padding:32px 28px;margin-bottom:24px;box-shadow:0 10px 36px rgba(107,62,38,.35);position:relative;overflow:hidden;}
+.rating-hero::before{content:'';position:absolute;top:-50px;right:-50px;width:200px;height:200px;border-radius:50%;background:rgba(244,180,0,.07);}
+.rh-inner{display:flex;align-items:center;gap:32px;flex-wrap:wrap;}
+.rh-score{text-align:center;}
+.rh-num{font-family:'Playfair Display',serif;font-size:5rem;color:var(--amber);line-height:1;}
+.rh-stars{font-size:1.5rem;color:var(--amber);letter-spacing:3px;margin:4px 0;}
+.rh-label{font-size:12px;color:rgba(255,255,255,.6);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.rh-divider{width:1px;height:100px;background:rgba(255,255,255,.15);}
+.rh-stats{flex:1;display:flex;flex-wrap:wrap;gap:20px;}
+.rh-stat{text-align:center;flex:1;min-width:70px;}
+.rh-stat .v{font-family:'Playfair Display',serif;font-size:1.8rem;color:white;}
+.rh-stat .l{font-size:10px;color:rgba(255,255,255,.55);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+.badge-ribbon{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;}
+.badge-chip{background:rgba(244,180,0,.15);border:1.5px solid rgba(244,180,0,.35);border-radius:20px;padding:6px 16px;font-size:12px;font-weight:700;color:var(--amber);display:flex;align-items:center;gap:6px;}
+.star-row{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid #faf4ee;}
+.star-row:last-child{border-bottom:none;}
+.star-label{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#555;width:50px;flex-shrink:0;}
+.star-label i{color:var(--amber);}
+.star-track{flex:1;height:10px;background:#f0e6dc;border-radius:10px;overflow:hidden;}
+.star-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--amber),var(--orange));}
+.star-count{font-size:12px;font-weight:700;color:#aaa;width:36px;text-align:right;}
+.star-pct{font-size:11px;color:var(--amber);font-weight:700;width:36px;text-align:right;}
+.trend-chart{display:flex;align-items:flex-end;gap:8px;height:80px;padding:14px 22px 0;}
+.trend-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.trend-bar{width:100%;border-radius:6px 6px 0 0;background:linear-gradient(to top,var(--amber),#f9d55e);opacity:.5;}
+.trend-col:last-child .trend-bar{opacity:1;}
+.trend-lbl{font-size:10px;color:#aaa;font-weight:700;}
+.trend-val{font-size:9px;font-weight:700;color:var(--brown);}
+.review-card{padding:16px 22px;border-bottom:1px solid #faf4ee;}
+.review-card:last-child{border-bottom:none;}
+.review-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px;}
+.review-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--orange));color:var(--brown-dark);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.review-meta .rname{font-size:14px;font-weight:700;color:#222;}
+.review-meta .rstars{font-size:13px;color:var(--amber);}
+.review-meta .rtime{font-size:11px;color:#bbb;}
+.review-text{font-size:13px;color:#666;line-height:1.6;margin-left:52px;}
+.review-order{font-size:11px;color:#bbb;margin-top:5px;margin-left:52px;}
+.milestone-wrap{padding:18px 22px;}
+.milestone-row{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.milestone-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:2px solid #e8d5c4;color:#ccc;}
+.milestone-icon.earned{background:var(--amber);border-color:var(--amber);color:var(--brown-dark);}
+.milestone-info{flex:1;}
+.milestone-info .mname{font-size:13px;font-weight:700;color:#222;}
+.milestone-info .msub{font-size:11px;color:#aaa;}
+.milestone-val{font-size:12px;font-weight:700;color:var(--brown);}
+.tip-item{display:flex;align-items:flex-start;gap:14px;padding:14px 22px;border-bottom:1px solid #faf4ee;}
+.tip-item:last-child{border-bottom:none;}
+.tip-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.tip-body .title{font-size:14px;font-weight:700;color:#222;margin-bottom:2px;}
+.tip-body .desc{font-size:12px;color:#999;line-height:1.5;}
+
+/* ══════════════════════════════════════════
+   VIEW: PROFILE
+══════════════════════════════════════════ */
+.profile-hero{background:linear-gradient(135deg,var(--brown) 0%,var(--brown-dark) 100%);border-radius:22px;padding:28px;margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;box-shadow:0 8px 30px rgba(107,62,38,.3);position:relative;overflow:hidden;}
+.profile-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(244,180,0,.07);}
+.ph-avatar-wrap{position:relative;flex-shrink:0;}
+.ph-avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--orange));color:var(--brown-dark);font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.25);border:4px solid rgba(255,255,255,.2);}
+.ph-edit-btn{position:absolute;bottom:0;right:0;width:28px;height:28px;background:var(--amber);border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--brown-dark);}
+.ph-info{flex:1;}
+.ph-info h3{font-family:'Playfair Display',serif;color:white;font-size:1.6rem;margin-bottom:4px;}
+.ph-info .ph-id{font-size:13px;color:rgba(255,255,255,.6);margin-bottom:10px;}
+.ph-tags{display:flex;flex-wrap:wrap;gap:8px;}
+.ph-tag{background:rgba(255,255,255,.1);border-radius:12px;padding:4px 12px;font-size:12px;font-weight:700;color:rgba(255,255,255,.8);display:flex;align-items:center;gap:5px;}
+.ph-tag i{color:var(--amber);}
+.ph-stats{display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
+.ph-stat-badge{background:rgba(244,180,0,.15);border:1.5px solid rgba(244,180,0,.3);border-radius:12px;padding:10px 16px;text-align:center;min-width:90px;}
+.ph-stat-badge .v{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--amber);}
+.ph-stat-badge .l{font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;}
+.profile-tabs{display:flex;gap:4px;margin-bottom:22px;background:white;border-radius:14px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.06);}
+.profile-tab{flex:1;text-align:center;padding:10px 8px;border:none;background:none;border-radius:10px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#aaa;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.profile-tab.active{background:var(--brown);color:white;}
+.profile-tab i{font-size:15px;}
+.ptab-pane{display:none;}
+.ptab-pane.active{display:block;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px 0;}
+@media(max-width:600px){.info-grid{grid-template-columns:1fr;}}
+.info-row-item{padding:12px 22px;border-bottom:1px solid #faf4ee;}
+.info-row-item:last-child{border-bottom:none;}
+.info-row-item .lbl{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.info-row-item .val{font-size:14px;font-weight:700;color:#222;}
+.verified-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--green);background:rgba(40,167,69,.1);border-radius:8px;padding:2px 8px;margin-left:6px;}
+.doc-item{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid #faf4ee;}
+.doc-item:last-child{border-bottom:none;}
+.doc-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.doc-icon.green{background:rgba(40,167,69,.1);color:var(--green);}
+.doc-icon.amber{background:rgba(244,180,0,.12);color:#c49000;}
+.doc-icon.red{background:rgba(220,53,69,.1);color:var(--red);}
+.doc-info{flex:1;}
+.doc-info .dname{font-size:14px;font-weight:700;color:#222;margin-bottom:2px;}
+.doc-info .dsub{font-size:11px;color:#aaa;}
+.doc-status{font-size:11px;font-weight:700;border-radius:8px;padding:4px 10px;}
+.doc-status.verified{background:rgba(40,167,69,.1);color:var(--green);}
+.doc-status.expiring{background:rgba(255,122,24,.1);color:var(--orange);}
+.doc-status.missing{background:rgba(220,53,69,.1);color:var(--red);}
+.btn-upload{background:var(--cream);border:1.5px solid #e8d5c4;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--brown);cursor:pointer;margin-left:8px;transition:all .2s;}
+.btn-upload:hover{background:var(--brown);color:white;border-color:var(--brown);}
+.setting-row{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid #faf4ee;}
+.setting-row:last-child{border-bottom:none;}
+.setting-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.setting-info{flex:1;}
+.setting-info .sname{font-size:14px;font-weight:700;color:#222;margin-bottom:2px;}
+.setting-info .sdesc{font-size:12px;color:#aaa;}
+
+/* ══════════════════════════════════════════
+   MOBILE BOTTOM NAV
+══════════════════════════════════════════ */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--brown-dark);padding:10px 0 14px;z-index:600;box-shadow:0 -4px 20px rgba(0,0,0,.3);}
+.mobile-nav-items{display:flex;justify-content:space-around;}
+.mobile-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(255,255,255,.5);font-size:11px;font-weight:700;cursor:pointer;transition:color .2s;}
+.mobile-nav-item i{font-size:20px;}
+.mobile-nav-item.active{color:var(--amber);}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .mobile-nav{display:block;}
+  .view{padding:18px 14px 90px;}
+  .view-map.active{height:calc(100vh - 62px - 64px);}
+  .map-overlay-panel{width:calc(100vw - 28px);}
+  .map-stats-row{bottom:80px;}
+  .rh-divider{display:none;}
+  .profile-tab span{display:none;}
+  .ph-stats{flex-direction:row;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     TOPBAR
+═══════════════════════════════════════ -->
+<div class="topbar">
+  <span class="topbar-brand" onclick="showView('dashboard')">🥛 Gill Dairy & Sweets</span>
+  <div class="topbar-right">
+    <button class="notif-btn" onclick="showToast('🔔 No new notifications')">
+      <i class="bi bi-bell"></i><span class="notif-badge"></span>
+    </button>
+    <div class="topbar-avatar" onclick="showView('profile')" title="My Profile">A</div>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- ═══════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="rider-profile-mini">
+    <div class="avatar-lg">A</div>
+    <h6>Arjun Singh</h6>
+    <small>Rider ID: GDS-041</small>
+    <div class="status-toggle mt-2" onclick="toggleStatus()">
+      <div class="toggle-pill online" id="statusPill"></div>
+      <span class="status-label online" id="statusLabel">Online</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav" id="sideNav">
+    <a onclick="showView('dashboard')" class="active"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    <a onclick="showView('orders')"><i class="bi bi-box-seam"></i> My Orders</a>
+    <a onclick="showView('map')"><i class="bi bi-geo-alt"></i> Live Map</a>
+    <a onclick="showView('earnings')"><i class="bi bi-wallet2"></i> Earnings</a>
+    <a onclick="showView('history')"><i class="bi bi-clock-history"></i> History</a>
+    <a onclick="showView('rating')"><i class="bi bi-star"></i> My Rating</a>
+    <a onclick="showView('profile')"><i class="bi bi-person-circle"></i> Profile</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a onclick="showToast('👋 Logged out!')"><i class="bi bi-box-arrow-left"></i> Logout</a>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════ -->
+<div class="main-content">
+
+<!-- ────────── VIEW: DASHBOARD ────────── -->
+<div id="view-dashboard" class="view active">
+  <div class="page-header">
+    <div>
+      <h4>Good Morning, Arjun 👋</h4>
+      <p class="sub">Wednesday, 7 May 2026 &nbsp;·&nbsp; Ludhiana</p>
+    </div>
+    <div style="background:rgba(40,167,69,.1);border:1.5px solid rgba(40,167,69,.3);border-radius:20px;padding:7px 18px;font-size:13px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px;"><i class="bi bi-circle-fill" style="font-size:8px"></i> Currently Online</div>
+  </div>
+  <!-- STATS -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon brown"><i class="bi bi-box-seam"></i></div><div><h3 id="dash-deliv">8</h3><p>Deliveries Today</p></div><span class="trend up ms-auto">+2</span></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon amber"><i class="bi bi-currency-rupee"></i></div><div><h3>₹640</h3><p>Earned Today</p></div><span class="trend up ms-auto">↑12%</span></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-speedometer"></i></div><div><h3>34 km</h3><p>Distance Covered</p></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-star-fill"></i></div><div><h3>4.8</h3><p>My Rating</p></div><span class="trend up ms-auto">★ Top</span></div></div>
+  </div>
+  <!-- ACTIVE ORDER + MAP PREVIEW -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-7">
+      <div class="active-order-card">
+        <div class="live-label"><span class="live-dot"></span> Active Delivery</div>
+        <h5 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin-bottom:6px;">Order #GDS-2026-084 &nbsp;·&nbsp; Paneer + Gulab Jamun</h5>
+        <div class="order-meta-list">
+          <span><i class="bi bi-person-fill"></i> Harpreet Singh</span>
+          <span><i class="bi bi-telephone-fill"></i> +91 98765 43210</span>
+          <span><i class="bi bi-geo-alt-fill"></i> Model Town, Ludhiana</span>
+          <span><i class="bi bi-currency-rupee"></i> ₹380 (COD)</span>
+        </div>
+        <div class="progress-steps">
+          <div class="step done"><div class="step-dot"><i class="bi bi-check"></i></div><div class="step-line"></div><div class="step-label">Picked Up</div></div>
+          <div class="step active" id="step2"><div class="step-dot"><i class="bi bi-truck"></i></div><div class="step-line"></div><div class="step-label">On the Way</div></div>
+          <div class="step" id="step3"><div class="step-dot"><i class="bi bi-house"></i></div><div class="step-line"></div><div class="step-label">Delivered</div></div>
+        </div>
+        <button class="btn-complete" id="dashCompleteBtn" onclick="dashMarkDelivered()"><i class="bi bi-check2-circle me-1"></i> Mark as Delivered</button>
+      </div>
+    </div>
+    <div class="col-12 col-md-5">
+      <div class="map-preview-card" style="height:100%;">
+        <div class="map-preview-img">
+          <div class="map-pin-anim"><i class="bi bi-truck"></i></div>
+          <div class="map-eta-badge">ETA: <span>8 min</span> &nbsp;·&nbsp; 3.2 km left</div>
+        </div>
+        <div class="map-card-footer">
+          <div><h6>Model Town, Ludhiana</h6><small>House No. 42, Block B</small></div>
+          <button class="btn-navigate" onclick="showView('map')"><i class="bi bi-compass"></i> Navigate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ORDERS + EARNINGS -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+      <div class="section-card">
+        <div class="section-card-header"><h6>📋 Upcoming Orders</h6><a onclick="showView('orders')" style="cursor:pointer;">View All</a></div>
+        <div class="order-row"><span class="order-num">#085</span><div class="order-info"><div class="name">Simran Kaur</div><div class="addr"><i class="bi bi-geo-alt me-1"></i>Civil Lines</div></div><span class="order-amt">₹220</span><span class="badge-status pending ms-2">Pending</span></div>
+        <div class="order-row"><span class="order-num">#086</span><div class="order-info"><div class="name">Rajveer Sharma</div><div class="addr"><i class="bi bi-geo-alt me-1"></i>BRS Nagar</div></div><span class="order-amt">₹540</span><span class="badge-status pending ms-2">Pending</span></div>
+        <div class="order-row"><span class="order-num">#083</span><div class="order-info"><div class="name">Manpreet Gill</div><div class="addr"><i class="bi bi-geo-alt me-1"></i>Sarabha Nagar</div></div><span class="order-amt">₹175</span><span class="badge-status transit ms-2">In Transit</span></div>
+        <div class="order-row"><span class="order-num">#081</span><div class="order-info"><div class="name">Gurpreet Bhatia</div><div class="addr"><i class="bi bi-geo-alt me-1"></i>Dugri Phase 2</div></div><span class="order-amt">₹310</span><span class="badge-status delivered ms-2">Delivered</span></div>
+        <div class="order-row"><span class="order-num">#080</span><div class="order-info"><div class="name">Navneet Dhaliwal</div><div class="addr"><i class="bi bi-geo-alt me-1"></i>Pakhowal Road</div></div><span class="order-amt">₹490</span><span class="badge-status delivered ms-2">Delivered</span></div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-5">
+      <div class="section-card h-100">
+        <div class="section-card-header"><h6>💰 Weekly Earnings</h6><a onclick="showView('earnings')" style="cursor:pointer;">Full Report</a></div>
+        <div style="padding:18px 22px 22px;">
+          <div class="earnings-total-dash">₹3,840 <span style="font-size:1rem;color:#999;font-weight:400;">this week</span></div>
+          <div style="font-size:12px;color:#aaa;margin-top:2px;">Goal ₹5,000 &nbsp;·&nbsp; 76% reached</div>
+          <div style="background:#f0e6dc;border-radius:10px;height:6px;margin-top:10px;overflow:hidden;"><div style="background:var(--orange);width:76%;height:100%;border-radius:10px;"></div></div>
+          <div class="bar-chart-dash">
+            <div class="bar-day"><div class="bar-d" style="height:45%"></div><div class="bar-day-lbl">Mon</div></div>
+            <div class="bar-day"><div class="bar-d" style="height:60%"></div><div class="bar-day-lbl">Tue</div></div>
+            <div class="bar-day"><div class="bar-d" style="height:38%"></div><div class="bar-day-lbl">Wed</div></div>
+            <div class="bar-day"><div class="bar-d" style="height:80%"></div><div class="bar-day-lbl">Thu</div></div>
+            <div class="bar-day"><div class="bar-d" style="height:55%"></div><div class="bar-day-lbl">Fri</div></div>
+            <div class="bar-day"><div class="bar-d today" style="height:70%"></div><div class="bar-day-lbl" style="color:var(--orange);font-weight:800;">Today</div></div>
+            <div class="bar-day"><div class="bar-d" style="height:20%;opacity:.2"></div><div class="bar-day-lbl">Sun</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ACTIVITY -->
+  <div class="section-card mb-2">
+    <div class="section-card-header"><h6>🕐 Recent Activity</h6></div>
+    <div class="activity-item"><div class="activity-icon green"><i class="bi bi-check-circle"></i></div><div class="activity-info"><div class="title">Order #081 Delivered Successfully</div><div class="time">Today, 11:42 AM · Dugri Phase 2</div></div><span class="activity-amount plus">+₹80</span></div>
+    <div class="activity-item"><div class="activity-icon orange"><i class="bi bi-truck"></i></div><div class="activity-info"><div class="title">Picked up Order #084 from Store</div><div class="time">Today, 11:58 AM · Main Bazar Branch</div></div><span class="activity-amount" style="color:#999">—</span></div>
+    <div class="activity-item"><div class="activity-icon amber"><i class="bi bi-star-fill"></i></div><div class="activity-info"><div class="title">New 5-Star Rating Received</div><div class="time">Today, 11:45 AM · from Gurpreet Bhatia</div></div><span class="activity-amount plus">★ 5.0</span></div>
+    <div class="activity-item"><div class="activity-icon green"><i class="bi bi-check-circle"></i></div><div class="activity-info"><div class="title">Order #080 Delivered Successfully</div><div class="time">Today, 10:55 AM · Pakhowal Road</div></div><span class="activity-amount plus">+₹95</span></div>
+    <div class="activity-item"><div class="activity-icon brown"><i class="bi bi-wallet2"></i></div><div class="activity-info"><div class="title">Cash Collected — Order #079</div><div class="time">Today, 10:50 AM · COD Payment</div></div><span class="activity-amount plus">₹490</span></div>
+  </div>
+</div><!-- end view-dashboard -->
+
+<!-- ────────── VIEW: ORDERS ────────── -->
+<div id="view-orders" class="view">
+  <div class="page-header">
+    <div><h4>My Orders</h4><p class="sub">Wednesday, 7 May 2026 · 14 orders today</p></div>
+    <button class="btn-brown" onclick="filterOrders()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+  <div class="search-bar">
+    <input type="text" id="orderSearch" placeholder="🔍  Search by order ID, customer, address…" oninput="filterOrders()">
+    <select id="payFilter" onchange="filterOrders()"><option value="">All Payment</option><option>COD</option><option>UPI</option><option>Prepaid</option></select>
+    <select id="sortFilter" onchange="filterOrders()"><option value="newest">Newest First</option><option value="amount">Highest Amount</option></select>
+  </div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchOrderTab('all',this)">All <span class="tab-count">14</span></button>
+    <button class="tab-btn" onclick="switchOrderTab('pending',this)">Pending <span class="tab-count">3</span></button>
+    <button class="tab-btn" onclick="switchOrderTab('transit',this)">In Transit <span class="tab-count">1</span></button>
+    <button class="tab-btn" onclick="switchOrderTab('delivered',this)">Delivered <span class="tab-count">9</span></button>
+    <button class="tab-btn" onclick="switchOrderTab('cancelled',this)">Cancelled <span class="tab-count">1</span></button>
+  </div>
+  <div id="orderList"></div>
+</div>
+
+<!-- ────────── VIEW: MAP ────────── -->
+<div id="view-map" class="view-map">
+  <div id="leaflet-map"></div>
+  <div class="map-overlay-panel" id="mapPanel">
+    <div class="mop-header">
+      <div class="live-label"><span class="live-dot"></span> Active Delivery</div>
+      <h6>Order #GDS-2026-084</h6>
+    </div>
+    <div class="mop-body">
+      <div class="mop-info-row"><i class="bi bi-person-fill"></i> <strong>Harpreet Singh</strong></div>
+      <div class="mop-info-row"><i class="bi bi-telephone-fill"></i> +91 98765 43210</div>
+      <div class="mop-info-row"><i class="bi bi-geo-alt-fill"></i> House No. 42, Block B, Model Town, Ludhiana</div>
+      <div class="mop-info-row"><i class="bi bi-bag-fill"></i> Paneer 500g + Gulab Jamun 1kg</div>
+      <div class="mop-info-row"><i class="bi bi-currency-rupee"></i> <strong>₹380</strong> — COD</div>
+      <div class="eta-strip">
+        <div class="eta-item"><div class="v" id="mapEta">8 min</div><div class="l">ETA</div></div>
+        <div class="eta-item"><div class="v">3.2 km</div><div class="l">Remaining</div></div>
+        <div class="eta-item"><div class="v" id="mapClock">—</div><div class="l">Now</div></div>
+      </div>
+    </div>
+    <div class="mop-actions">
+      <button class="btn-nav-full"><i class="bi bi-compass"></i> Open Navigation</button>
+      <button class="btn-call-map"><i class="bi bi-telephone-fill"></i></button>
+    </div>
+  </div>
+  <button class="toggle-panel-btn" onclick="toggleMapPanel()" title="Toggle Panel"><i class="bi bi-layout-sidebar" id="panelIcon"></i></button>
+  <div class="map-stats-row">
+    <div class="stat-chip"><div class="v">8</div><div class="l">Delivered</div></div>
+    <div class="stat-chip"><div class="v">₹640</div><div class="l">Earned</div></div>
+    <div class="stat-chip"><div class="v">34 km</div><div class="l">Travelled</div></div>
+    <div class="stat-chip"><div class="v">4.8 ★</div><div class="l">Rating</div></div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: EARNINGS ────────── -->
+<div id="view-earnings" class="view">
+  <div class="page-header">
+    <div><h4>My Earnings</h4><p class="sub">Track your income & request payouts</p></div>
+    <button class="btn-withdraw" onclick="new bootstrap.Modal(document.getElementById('withdrawModal')).show()"><i class="bi bi-bank me-1"></i> Request Payout</button>
+  </div>
+  <div class="earn-hero">
+    <div class="label">💰 Available Balance</div>
+    <div class="amount">₹2,340</div>
+    <div class="sub">Ready for withdrawal · Updated just now</div>
+    <div class="earn-meta">
+      <div class="earn-meta-item"><div class="v">₹18,640</div><div class="l">Total Earned (May)</div></div>
+      <div class="earn-meta-item"><div class="v">₹16,300</div><div class="l">Total Paid Out</div></div>
+      <div class="earn-meta-item"><div class="v">234</div><div class="l">Deliveries (May)</div></div>
+      <div class="earn-meta-item"><div class="v">₹79.7</div><div class="l">Avg per Delivery</div></div>
+    </div>
+  </div>
+  <div class="period-tabs">
+    <button class="period-btn active" onclick="setPeriod('today',this)">Today</button>
+    <button class="period-btn" onclick="setPeriod('week',this)">This Week</button>
+    <button class="period-btn" onclick="setPeriod('month',this)">This Month</button>
+    <button class="period-btn" onclick="setPeriod('all',this)">All Time</button>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon amber"><i class="bi bi-currency-rupee"></i></div><div><h3 id="esc1">₹640</h3><p id="esl1">Earned Today</p></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon brown"><i class="bi bi-box-seam"></i></div><div><h3 id="esc2">8</h3><p id="esl2">Deliveries</p></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-trophy"></i></div><div><h3 id="esc3">₹80</h3><p id="esl3">Best Order</p></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-graph-up"></i></div><div><h3 id="esc4">₹80</h3><p id="esl4">Avg / Order</p></div></div></div>
+  </div>
+  <div class="section-card mb-4">
+    <div class="section-card-header"><h6>📊 Daily Earnings — This Week</h6><small>Mon 5 May – Sun 11 May 2026</small></div>
+    <div class="chart-area"><div class="bar-chart-h" id="earningsBar"></div></div>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-5">
+      <div class="section-card h-100">
+        <div class="section-card-header"><h6>🧾 Earnings Breakdown</h6></div>
+        <div class="breakdown-item"><div class="bd-icon" style="background:rgba(40,167,69,.1);color:var(--green);"><i class="bi bi-bicycle"></i></div><div class="bd-info"><div class="name">Delivery Fees</div><div class="desc">8 deliveries × avg ₹72</div></div><div class="bd-amount plus">+₹576</div></div>
+        <div class="breakdown-item"><div class="bd-icon" style="background:rgba(244,180,0,.12);color:#c49000;"><i class="bi bi-gift"></i></div><div class="bd-info"><div class="name">Peak Hour Bonus</div><div class="desc">11am–1pm surge</div></div><div class="bd-amount plus">+₹50</div></div>
+        <div class="breakdown-item"><div class="bd-icon" style="background:rgba(255,122,24,.1);color:var(--orange);"><i class="bi bi-star-fill"></i></div><div class="bd-info"><div class="name">Rating Bonus</div><div class="desc">Maintained 4.8+</div></div><div class="bd-amount plus">+₹30</div></div>
+        <div class="breakdown-item"><div class="bd-icon" style="background:rgba(220,53,69,.1);color:var(--red);"><i class="bi bi-fuel-pump"></i></div><div class="bd-info"><div class="name">Fuel Deduction</div><div class="desc">Estimated 34 km</div></div><div class="bd-amount minus">−₹16</div></div>
+        <div class="breakdown-item" style="border-top:2px solid var(--cream);"><div class="bd-icon" style="background:rgba(107,62,38,.1);color:var(--brown);"><i class="bi bi-wallet2"></i></div><div class="bd-info"><div class="name">Net Earnings</div><div class="desc">After all deductions</div></div><div class="bd-amount plus" style="font-size:17px;">+₹640</div></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-7">
+      <div class="section-card h-100">
+        <div class="section-card-header"><h6>🎯 Weekly Goals</h6></div>
+        <div class="p-4">
+          <div class="mb-4"><div class="d-flex justify-content-between mb-1"><span style="font-size:13px;font-weight:700;">Weekly Earnings Goal</span><span style="font-size:13px;color:var(--brown);font-weight:700;">₹3,840 / ₹5,000</span></div><div style="background:#f0e6dc;border-radius:10px;height:10px;overflow:hidden;"><div style="background:linear-gradient(90deg,var(--amber),var(--orange));width:76.8%;height:100%;border-radius:10px;"></div></div><div style="font-size:11px;color:#aaa;margin-top:4px;">76.8% — Need ₹1,160 more</div></div>
+          <div class="mb-4"><div class="d-flex justify-content-between mb-1"><span style="font-size:13px;font-weight:700;">Weekly Deliveries Goal</span><span style="font-size:13px;color:var(--brown);font-weight:700;">48 / 60</span></div><div style="background:#f0e6dc;border-radius:10px;height:10px;overflow:hidden;"><div style="background:linear-gradient(90deg,var(--brown),var(--brown-dark));width:80%;height:100%;border-radius:10px;"></div></div><div style="font-size:11px;color:#aaa;margin-top:4px;">80% — Need 12 more</div></div>
+          <div><div class="d-flex justify-content-between mb-1"><span style="font-size:13px;font-weight:700;">Monthly Earnings Goal</span><span style="font-size:13px;color:var(--brown);font-weight:700;">₹18,640 / ₹20,000</span></div><div style="background:#f0e6dc;border-radius:10px;height:10px;overflow:hidden;"><div style="background:linear-gradient(90deg,var(--green),#34d058);width:93.2%;height:100%;border-radius:10px;"></div></div><div style="font-size:11px;color:var(--green);margin-top:4px;font-weight:700;">93.2% — Almost there! 🎉</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section-card mb-4">
+    <div class="section-card-header"><h6>🏦 Payout History</h6><small>Last 5 transactions</small></div>
+    <div style="overflow-x:auto;"><table><thead><tr><th>Payout ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>#PAY-0041</td><td>1 May 2026</td><td><strong>₹4,200</strong></td><td>UPI – PhonePe</td><td><span class="payout-status paid">Paid</span></td></tr>
+      <tr><td>#PAY-0039</td><td>24 Apr 2026</td><td><strong>₹3,850</strong></td><td>Bank Transfer</td><td><span class="payout-status paid">Paid</span></td></tr>
+      <tr><td>#PAY-0037</td><td>17 Apr 2026</td><td><strong>₹4,680</strong></td><td>UPI – Google Pay</td><td><span class="payout-status paid">Paid</span></td></tr>
+      <tr><td>#PAY-0035</td><td>10 Apr 2026</td><td><strong>₹3,570</strong></td><td>Bank Transfer</td><td><span class="payout-status paid">Paid</span></td></tr>
+      <tr><td>#PAY-0033</td><td>3 Apr 2026</td><td><strong>₹2,340</strong></td><td>UPI – PhonePe</td><td><span class="payout-status processing">Processing</span></td></tr>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: HISTORY ────────── -->
+<div id="view-history" class="view">
+  <div class="page-header">
+    <div><h4>Delivery History</h4><p class="sub">Complete record of all your deliveries</p></div>
+    <button class="btn-export" onclick="showToast('📥 History exported as CSV!')"><i class="bi bi-download"></i> Export</button>
+  </div>
+  <div class="summary-strip">
+    <div class="sum-item"><div class="v">890</div><div class="l">Total Deliveries</div></div>
+    <div class="sum-item"><div class="v">874</div><div class="l">Completed</div></div>
+    <div class="sum-item"><div class="v">16</div><div class="l">Cancelled</div></div>
+    <div class="sum-item"><div class="v">₹72,400</div><div class="l">Total Earned</div></div>
+    <div class="sum-item"><div class="v">2,890 km</div><div class="l">Total Distance</div></div>
+    <div class="sum-item"><div class="v">98.2%</div><div class="l">Success Rate</div></div>
+  </div>
+  <div class="filter-bar">
+    <input type="text" id="histSearch" placeholder="🔍  Search by order ID, customer…" oninput="renderHistory()">
+    <input type="date" id="histFrom" onchange="renderHistory()">
+    <input type="date" id="histTo" onchange="renderHistory()">
+    <select id="histStatusFilter" onchange="renderHistory()"><option value="">All Status</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select>
+  </div>
+  <div id="histList"></div>
+  <div class="pg-bar">
+    <button class="pg-btn" disabled><i class="bi bi-chevron-left"></i></button>
+    <button class="pg-btn active">1</button>
+    <button class="pg-btn">2</button>
+    <button class="pg-btn">3</button>
+    <span style="font-size:13px;color:#aaa;">… 45</span>
+    <button class="pg-btn"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</div>
+
+<!-- ────────── VIEW: RATING ────────── -->
+<div id="view-rating" class="view">
+  <div class="page-header">
+    <div><h4>My Rating</h4><p class="sub">Customer feedback & performance score</p></div>
+    <div style="background:rgba(40,167,69,.1);border:1.5px solid rgba(40,167,69,.3);border-radius:20px;padding:7px 18px;font-size:13px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px;"><i class="bi bi-trophy-fill"></i> Top Performer – May 2026</div>
+  </div>
+  <div class="rating-hero">
+    <div class="rh-inner">
+      <div class="rh-score"><div class="rh-num">4.8</div><div class="rh-stars">★★★★★</div><div class="rh-label">Overall Rating</div></div>
+      <div class="rh-divider"></div>
+      <div class="rh-stats">
+        <div class="rh-stat"><div class="v">874</div><div class="l">Reviews</div></div>
+        <div class="rh-stat"><div class="v">98.2%</div><div class="l">Success Rate</div></div>
+        <div class="rh-stat"><div class="v">Top 5%</div><div class="l">City Rank</div></div>
+        <div class="rh-stat"><div class="v">14 min</div><div class="l">Avg Delivery</div></div>
+      </div>
+    </div>
+    <div class="badge-ribbon">
+      <div class="badge-chip"><i class="bi bi-trophy-fill"></i> Top Rider</div>
+      <div class="badge-chip"><i class="bi bi-lightning-fill"></i> Fast Delivery</div>
+      <div class="badge-chip"><i class="bi bi-hand-thumbs-up-fill"></i> Customer Favourite</div>
+      <div class="badge-chip"><i class="bi bi-shield-check"></i> 100-Day Streak</div>
+    </div>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-5">
+      <div class="section-card h-100">
+        <div class="section-card-header"><h6>⭐ Rating Breakdown</h6><small>874 reviews</small></div>
+        <div id="starBreakdown"></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-7">
+      <div class="section-card h-100">
+        <div class="section-card-header"><h6>📈 Rating Trend</h6><small>Last 6 months</small></div>
+        <div class="trend-chart" id="ratingTrend"></div>
+        <div style="padding:12px 22px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:var(--cream);border-radius:12px;padding:12px 16px;"><div style="font-size:10px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">On-Time Rate</div><div style="font-size:1.4rem;font-weight:700;color:var(--green);">96.3%</div></div>
+          <div style="background:var(--cream);border-radius:12px;padding:12px 16px;"><div style="font-size:10px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Acceptance Rate</div><div style="font-size:1.4rem;font-weight:700;color:var(--brown);">94.1%</div></div>
+          <div style="background:var(--cream);border-radius:12px;padding:12px 16px;"><div style="font-size:10px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Cancellation Rate</div><div style="font-size:1.4rem;font-weight:700;color:var(--orange);">1.8%</div></div>
+          <div style="background:var(--cream);border-radius:12px;padding:12px 16px;"><div style="font-size:10px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Avg Speed</div><div style="font-size:1.4rem;font-weight:700;color:var(--brown-dark);">28 km/h</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section-card mb-4">
+    <div class="section-card-header"><h6>🏅 Milestones & Badges</h6><small>4 of 6 earned</small></div>
+    <div class="milestone-wrap">
+      <div class="milestone-row"><div class="milestone-icon earned"><i class="bi bi-box-seam-fill"></i></div><div class="milestone-info"><div class="mname">First 100 Deliveries</div><div class="msub">Completed on 12 Jan 2026</div></div><div class="milestone-val" style="color:var(--green);">✓ Earned</div></div>
+      <div class="milestone-row"><div class="milestone-icon earned"><i class="bi bi-star-fill"></i></div><div class="milestone-info"><div class="mname">4.5+ Rating — 30 Days</div><div class="msub">Maintained since 1 Feb 2026</div></div><div class="milestone-val" style="color:var(--green);">✓ Earned</div></div>
+      <div class="milestone-row"><div class="milestone-icon earned"><i class="bi bi-lightning-fill"></i></div><div class="milestone-info"><div class="mname">Speed Star — &lt;12 min Avg</div><div class="msub">Best: 8 min (14 Apr 2026)</div></div><div class="milestone-val" style="color:var(--green);">✓ Earned</div></div>
+      <div class="milestone-row"><div class="milestone-icon earned"><i class="bi bi-calendar-check-fill"></i></div><div class="milestone-info"><div class="mname">100-Day Streak</div><div class="msub">Active since 27 Jan 2026</div></div><div class="milestone-val" style="color:var(--green);">✓ Earned</div></div>
+      <div class="milestone-row"><div class="milestone-icon"><i class="bi bi-gem"></i></div><div class="milestone-info"><div class="mname">500 Deliveries Club</div><div class="msub">874 / 1000 deliveries</div><div style="background:#f0e6dc;border-radius:10px;height:6px;margin-top:6px;overflow:hidden;"><div style="background:var(--orange);width:87.4%;height:100%;border-radius:10px;"></div></div></div><div class="milestone-val">87.4%</div></div>
+      <div class="milestone-row"><div class="milestone-icon"><i class="bi bi-trophy-fill"></i></div><div class="milestone-info"><div class="mname">City Champion</div><div class="msub">Currently ranked #4 in Ludhiana</div><div style="background:#f0e6dc;border-radius:10px;height:6px;margin-top:6px;overflow:hidden;"><div style="background:var(--amber);width:55%;height:100%;border-radius:10px;"></div></div></div><div class="milestone-val">55%</div></div>
+    </div>
+  </div>
+  <div class="section-card mb-4">
+    <div class="section-card-header"><h6>💬 Recent Customer Reviews</h6><small>Latest 5</small></div>
+    <div class="review-card"><div class="review-top"><div class="review-avatar">H</div><div class="review-meta"><div class="rname">Harpreet Singh</div><div class="rstars">★★★★★ <span style="font-size:11px;color:#aaa;">5.0</span></div><div class="rtime">Today, 11:45 AM</div></div></div><div class="review-text">"Delivered very quickly and was very polite. The order was perfectly packed. Will definitely order again!"</div><div class="review-order">Order #GDS-2026-081 · Dugri Phase 2</div></div>
+    <div class="review-card"><div class="review-top"><div class="review-avatar" style="background:linear-gradient(135deg,#6b3e26,#4a2c1a);">M</div><div class="review-meta"><div class="rname">Manpreet Gill</div><div class="rstars">★★★★★ <span style="font-size:11px;color:#aaa;">5.0</span></div><div class="rtime">Today, 10:12 AM</div></div></div><div class="review-text">"Bhai bahut sahi kaam kiya! Saman bilkul safe aaya aur time se pehle pahuncha. Best rider!"</div><div class="review-order">Order #GDS-2026-080 · Sarabha Nagar</div></div>
+    <div class="review-card"><div class="review-top"><div class="review-avatar" style="background:linear-gradient(135deg,var(--orange),#ff9f55);">D</div><div class="review-meta"><div class="rname">Deepak Sharma</div><div class="rstars">★★★★★ <span style="font-size:11px;color:#aaa;">5.0</span></div><div class="rtime">Today, 9:08 AM</div></div></div><div class="review-text">"Super fast delivery, friendly attitude and everything arrived in perfect condition. Highly recommended!"</div><div class="review-order">Order #GDS-2026-078 · Model Town</div></div>
+    <div class="review-card"><div class="review-top"><div class="review-avatar" style="background:linear-gradient(135deg,#1a6b9a,#1e7e4f);">P</div><div class="review-meta"><div class="rname">Parminder Kaur</div><div class="rstars">★★★★<span style="color:#ddd;">★</span> <span style="font-size:11px;color:#aaa;">4.0</span></div><div class="rtime">Today, 9:33 AM</div></div></div><div class="review-text">"Good delivery, was slightly late by 5 minutes but very courteous. Would order again."</div><div class="review-order">Order #GDS-2026-079 · Sundar Nagar</div></div>
+    <div class="review-card"><div class="review-top"><div class="review-avatar" style="background:linear-gradient(135deg,#6f42c1,#9b59b6);">S</div><div class="review-meta"><div class="rname">Sukhwinder Singh</div><div class="rstars">★★★★★ <span style="font-size:11px;color:#aaa;">5.0</span></div><div class="rtime">Yesterday, 7:22 PM</div></div></div><div class="review-text">"Always on time, very professional. This is the third time and he never disappoints!"</div><div class="review-order">Order #GDS-2026-067 · Haibowal</div></div>
+  </div>
+  <div class="section-card mb-4">
+    <div class="section-card-header"><h6>💡 Tips to Improve Your Rating</h6></div>
+    <div class="tip-item"><div class="tip-icon" style="background:rgba(40,167,69,.1);color:var(--green);"><i class="bi bi-clock-fill"></i></div><div class="tip-body"><div class="title">Always Deliver On Time</div><div class="desc">Late deliveries drop rating by up to 0.3 stars. Aim to arrive 2–3 min before the estimated time.</div></div></div>
+    <div class="tip-item"><div class="tip-icon" style="background:rgba(244,180,0,.12);color:#c49000;"><i class="bi bi-chat-dots-fill"></i></div><div class="tip-body"><div class="title">Communicate with Customers</div><div class="desc">Send a message when you're 5 minutes away. Customers love being kept informed.</div></div></div>
+    <div class="tip-item"><div class="tip-icon" style="background:rgba(255,122,24,.1);color:var(--orange);"><i class="bi bi-box-seam-fill"></i></div><div class="tip-body"><div class="title">Handle Orders Carefully</div><div class="desc">Dairy products and sweets are fragile. Keep them upright and away from heat.</div></div></div>
+    <div class="tip-item"><div class="tip-icon" style="background:rgba(107,62,38,.1);color:var(--brown);"><i class="bi bi-emoji-smile-fill"></i></div><div class="tip-body"><div class="title">Be Polite & Friendly</div><div class="desc">A smile and a greeting go a long way. Customers rate personality as highly as speed.</div></div></div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: PROFILE ────────── -->
+<div id="view-profile" class="view">
+  <div class="profile-hero">
+    <div class="ph-avatar-wrap"><div class="ph-avatar">A</div><button class="ph-edit-btn"><i class="bi bi-camera-fill"></i></button></div>
+    <div class="ph-info">
+      <h3>Arjun Singh</h3>
+      <div class="ph-id">Rider ID: GDS-041 &nbsp;·&nbsp; Member since Jan 2026</div>
+      <div class="ph-tags">
+        <div class="ph-tag"><i class="bi bi-geo-alt-fill"></i> Ludhiana, Punjab</div>
+        <div class="ph-tag"><i class="bi bi-bicycle"></i> Royal Enfield Meteor</div>
+        <div class="ph-tag"><i class="bi bi-shield-check-fill"></i> Verified</div>
+        <div class="ph-tag"><i class="bi bi-star-fill"></i> 4.8 Rating</div>
+      </div>
+    </div>
+    <div class="ph-stats">
+      <div class="ph-stat-badge"><div class="v">874</div><div class="l">Deliveries</div></div>
+      <div class="ph-stat-badge"><div class="v">₹72K</div><div class="l">Total Earned</div></div>
+    </div>
+  </div>
+  <!-- PROFILE INNER TABS -->
+  <div class="profile-tabs">
+    <button class="profile-tab active" onclick="switchProfileTab('personal',this)"><i class="bi bi-person-fill"></i><span> Personal</span></button>
+    <button class="profile-tab" onclick="switchProfileTab('vehicle',this)"><i class="bi bi-bicycle"></i><span> Vehicle</span></button>
+    <button class="profile-tab" onclick="switchProfileTab('bank',this)"><i class="bi bi-bank"></i><span> Bank</span></button>
+    <button class="profile-tab" onclick="switchProfileTab('docs',this)"><i class="bi bi-file-earmark-text"></i><span> Docs</span></button>
+    <button class="profile-tab" onclick="switchProfileTab('settings',this)"><i class="bi bi-gear-fill"></i><span> Settings</span></button>
+  </div>
+
+  <!-- Personal -->
+  <div id="ptab-personal" class="ptab-pane active">
+    <div class="section-card">
+      <div class="section-card-header"><h6>👤 Personal Information</h6><button class="btn-edit-section" onclick="toggleProfileEdit('pf-personal')"><i class="bi bi-pencil"></i> Edit</button></div>
+      <div class="info-grid" id="pf-personal-view">
+        <div class="info-row-item"><div class="lbl">Full Name</div><div class="val">Arjun Singh</div></div>
+        <div class="info-row-item"><div class="lbl">Date of Birth</div><div class="val">14 March 1998</div></div>
+        <div class="info-row-item"><div class="lbl">Phone</div><div class="val">+91 98765 43210 <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span></div></div>
+        <div class="info-row-item"><div class="lbl">Email</div><div class="val">arjun.singh@gmail.com</div></div>
+        <div class="info-row-item"><div class="lbl">Emergency Contact</div><div class="val">Rajinder Singh (Father)</div></div>
+        <div class="info-row-item"><div class="lbl">Emergency Phone</div><div class="val">+91 87654 32109</div></div>
+        <div class="info-row-item" style="grid-column:1/-1;"><div class="lbl">Address</div><div class="val">House No. 14, Street 5, Sarabha Nagar, Ludhiana – 141001</div></div>
+      </div>
+      <div id="pf-personal-form" style="display:none;">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label-custom">Full Name</label><input class="form-ctrl" value="Arjun Singh"></div>
+          <div class="form-group"><label class="form-label-custom">Date of Birth</label><input class="form-ctrl" type="date" value="1998-03-14"></div>
+          <div class="form-group"><label class="form-label-custom">Phone</label><input class="form-ctrl" value="+91 98765 43210"></div>
+          <div class="form-group"><label class="form-label-custom">Email</label><input class="form-ctrl" value="arjun.singh@gmail.com"></div>
+          <div class="form-group"><label class="form-label-custom">Emergency Contact</label><input class="form-ctrl" value="Rajinder Singh (Father)"></div>
+          <div class="form-group"><label class="form-label-custom">Emergency Phone</label><input class="form-ctrl" value="+91 87654 32109"></div>
+          <div class="form-group full"><label class="form-label-custom">Address</label><textarea class="form-ctrl" rows="2">House No. 14, Street 5, Sarabha Nagar, Ludhiana – 141001</textarea></div>
+        </div>
+        <div class="d-flex gap-3 p-4 pt-0"><button class="btn-save" onclick="saveProfileEdit('pf-personal')"><i class="bi bi-check-circle"></i> Save</button><button class="btn-danger-outline" onclick="cancelProfileEdit('pf-personal')"><i class="bi bi-x-circle"></i> Cancel</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vehicle -->
+  <div id="ptab-vehicle" class="ptab-pane">
+    <div class="section-card">
+      <div class="section-card-header"><h6>🏍️ Vehicle Information</h6><button class="btn-edit-section" onclick="toggleProfileEdit('pf-vehicle')"><i class="bi bi-pencil"></i> Edit</button></div>
+      <div class="info-grid" id="pf-vehicle-view">
+        <div class="info-row-item"><div class="lbl">Vehicle Type</div><div class="val">Motorcycle</div></div>
+        <div class="info-row-item"><div class="lbl">Brand & Model</div><div class="val">Royal Enfield Meteor 350</div></div>
+        <div class="info-row-item"><div class="lbl">Registration No.</div><div class="val">PB-10-AB-1234 <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span></div></div>
+        <div class="info-row-item"><div class="lbl">Year</div><div class="val">2023</div></div>
+        <div class="info-row-item"><div class="lbl">Engine CC</div><div class="val">349 cc</div></div>
+        <div class="info-row-item"><div class="lbl">Fuel Type</div><div class="val">Petrol</div></div>
+        <div class="info-row-item"><div class="lbl">Colour</div><div class="val">Fireball Red</div></div>
+        <div class="info-row-item"><div class="lbl">Insurance Expiry</div><div class="val" style="color:var(--green);">12 Nov 2026 ✓</div></div>
+      </div>
+      <div id="pf-vehicle-form" style="display:none;">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label-custom">Vehicle Type</label><select class="form-ctrl"><option>Motorcycle</option><option>Scooter</option><option>E-Bike</option></select></div>
+          <div class="form-group"><label class="form-label-custom">Brand & Model</label><input class="form-ctrl" value="Royal Enfield Meteor 350"></div>
+          <div class="form-group"><label class="form-label-custom">Registration No.</label><input class="form-ctrl" value="PB-10-AB-1234"></div>
+          <div class="form-group"><label class="form-label-custom">Year</label><input class="form-ctrl" type="number" value="2023"></div>
+          <div class="form-group"><label class="form-label-custom">Engine CC</label><input class="form-ctrl" value="349"></div>
+          <div class="form-group"><label class="form-label-custom">Fuel Type</label><select class="form-ctrl"><option>Petrol</option><option>Electric</option><option>CNG</option></select></div>
+          <div class="form-group"><label class="form-label-custom">Colour</label><input class="form-ctrl" value="Fireball Red"></div>
+          <div class="form-group"><label class="form-label-custom">Insurance Expiry</label><input class="form-ctrl" type="date" value="2026-11-12"></div>
+        </div>
+        <div class="d-flex gap-3 p-4 pt-0"><button class="btn-save" onclick="saveProfileEdit('pf-vehicle')"><i class="bi bi-check-circle"></i> Save</button><button class="btn-danger-outline" onclick="cancelProfileEdit('pf-vehicle')"><i class="bi bi-x-circle"></i> Cancel</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bank -->
+  <div id="ptab-bank" class="ptab-pane">
+    <div class="section-card">
+      <div class="section-card-header"><h6>🏦 Bank & Payment Details</h6><button class="btn-edit-section" onclick="toggleProfileEdit('pf-bank')"><i class="bi bi-pencil"></i> Edit</button></div>
+      <div class="info-grid" id="pf-bank-view">
+        <div class="info-row-item"><div class="lbl">Account Holder</div><div class="val">Arjun Singh</div></div>
+        <div class="info-row-item"><div class="lbl">Bank Name</div><div class="val">HDFC Bank</div></div>
+        <div class="info-row-item"><div class="lbl">Account Number</div><div class="val">•••• •••• •••• 8890</div></div>
+        <div class="info-row-item"><div class="lbl">IFSC Code</div><div class="val">HDFC0001234</div></div>
+        <div class="info-row-item"><div class="lbl">Branch</div><div class="val">Sarabha Nagar, Ludhiana</div></div>
+        <div class="info-row-item"><div class="lbl">Account Type</div><div class="val">Savings Account</div></div>
+      </div>
+      <div id="pf-bank-form" style="display:none;">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label-custom">Account Holder</label><input class="form-ctrl" value="Arjun Singh"></div>
+          <div class="form-group"><label class="form-label-custom">Bank Name</label><input class="form-ctrl" value="HDFC Bank"></div>
+          <div class="form-group"><label class="form-label-custom">Account Number</label><input class="form-ctrl" type="password" value="1234567898890"></div>
+          <div class="form-group"><label class="form-label-custom">Confirm Account No.</label><input class="form-ctrl" type="password" placeholder="Re-enter"></div>
+          <div class="form-group"><label class="form-label-custom">IFSC Code</label><input class="form-ctrl" value="HDFC0001234"></div>
+          <div class="form-group"><label class="form-label-custom">Branch</label><input class="form-ctrl" value="Sarabha Nagar, Ludhiana"></div>
+          <div class="form-group"><label class="form-label-custom">Account Type</label><select class="form-ctrl"><option>Savings Account</option><option>Current Account</option></select></div>
+        </div>
+        <div class="d-flex gap-3 p-4 pt-0"><button class="btn-save" onclick="saveProfileEdit('pf-bank')"><i class="bi bi-check-circle"></i> Save</button><button class="btn-danger-outline" onclick="cancelProfileEdit('pf-bank')"><i class="bi bi-x-circle"></i> Cancel</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div id="ptab-docs" class="ptab-pane">
+    <div class="section-card">
+      <div class="section-card-header"><h6>📁 My Documents</h6><small>4/5 verified</small></div>
+      <div class="doc-item"><div class="doc-icon green"><i class="bi bi-card-image"></i></div><div class="doc-info"><div class="dname">Aadhaar Card</div><div class="dsub">XXXX XXXX 3456 · Uploaded 15 Jan 2026</div></div><span class="doc-status verified">Verified</span><button class="btn-upload" onclick="showToast('📤 Upload dialog opened')">Replace</button></div>
+      <div class="doc-item"><div class="doc-icon green"><i class="bi bi-person-badge"></i></div><div class="doc-info"><div class="dname">PAN Card</div><div class="dsub">ABCPS1234D · Uploaded 15 Jan 2026</div></div><span class="doc-status verified">Verified</span><button class="btn-upload" onclick="showToast('📤 Upload dialog opened')">Replace</button></div>
+      <div class="doc-item"><div class="doc-icon green"><i class="bi bi-file-earmark-text"></i></div><div class="doc-info"><div class="dname">Driving Licence</div><div class="dsub">PB-10-20230012345 · Expires 14 Mar 2033</div></div><span class="doc-status verified">Verified</span><button class="btn-upload" onclick="showToast('📤 Upload dialog opened')">Replace</button></div>
+      <div class="doc-item"><div class="doc-icon amber"><i class="bi bi-shield-check"></i></div><div class="doc-info"><div class="dname">Vehicle Insurance</div><div class="dsub">Policy No. POL-2024-789 · Expires 12 Nov 2026</div></div><span class="doc-status expiring">Expiring Soon</span><button class="btn-upload" onclick="showToast('📤 Upload dialog opened')">Update</button></div>
+      <div class="doc-item"><div class="doc-icon red"><i class="bi bi-file-earmark-medical"></i></div><div class="doc-info"><div class="dname">Pollution Certificate (PUC)</div><div class="dsub">Not uploaded yet</div></div><span class="doc-status missing">Missing</span><button class="btn-upload" onclick="showToast('📤 Upload dialog opened')">Upload</button></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="ptab-settings" class="ptab-pane">
+    <div class="section-card mb-4">
+      <div class="section-card-header"><h6>🔔 Notifications</h6></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(255,122,24,.1);color:var(--orange);"><i class="bi bi-bell-fill"></i></div><div class="setting-info"><div class="sname">New Order Alerts</div><div class="sdesc">Get notified when a new order is assigned</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(244,180,0,.12);color:#c49000;"><i class="bi bi-currency-rupee"></i></div><div class="setting-info"><div class="sname">Earnings Updates</div><div class="sdesc">Notify on every delivery fee credit</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(107,62,38,.1);color:var(--brown);"><i class="bi bi-megaphone-fill"></i></div><div class="setting-info"><div class="sname">Promotions & Bonuses</div><div class="sdesc">Alerts about peak-hour bonuses</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(40,167,69,.1);color:var(--green);"><i class="bi bi-chat-dots-fill"></i></div><div class="setting-info"><div class="sname">Customer Messages</div><div class="sdesc">Receive customer chat messages</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(26,107,154,.1);color:var(--blue);"><i class="bi bi-star-fill"></i></div><div class="setting-info"><div class="sname">New Rating Received</div><div class="sdesc">Alert when a customer leaves a review</div></div><div class="sw" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+    <div class="section-card mb-4">
+      <div class="section-card-header"><h6>🔒 Privacy & Security</h6></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(107,62,38,.1);color:var(--brown);"><i class="bi bi-lock-fill"></i></div><div class="setting-info"><div class="sname">Two-Factor Authentication</div><div class="sdesc">Secure your account with OTP on login</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(255,122,24,.1);color:var(--orange);"><i class="bi bi-geo-alt-fill"></i></div><div class="setting-info"><div class="sname">Live Location Sharing</div><div class="sdesc">Share your location while on delivery</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(40,167,69,.1);color:var(--green);"><i class="bi bi-key-fill"></i></div><div class="setting-info"><div class="sname">Change Password</div><div class="sdesc">Last changed 2 months ago</div></div><button style="background:var(--cream);border:1.5px solid #e8d5c4;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;color:var(--brown);cursor:pointer;" onclick="showToast('🔑 Password reset email sent!')">Change</button></div>
+    </div>
+    <div class="section-card mb-4">
+      <div class="section-card-header"><h6>⚙️ App Preferences</h6></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(244,180,0,.12);color:#c49000;"><i class="bi bi-moon-fill"></i></div><div class="setting-info"><div class="sname">Dark Mode</div><div class="sdesc">Switch to dark theme</div></div><div class="sw" onclick="this.classList.toggle('on')"></div></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(107,62,38,.1);color:var(--brown);"><i class="bi bi-translate"></i></div><div class="setting-info"><div class="sname">Language</div><div class="sdesc">Currently set to English</div></div><select style="border:1.5px solid #e8d5c4;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--brown);outline:none;background:var(--cream);"><option>English</option><option>ਪੰਜਾਬੀ</option><option>हिन्दी</option></select></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(40,167,69,.1);color:var(--green);"><i class="bi bi-volume-up-fill"></i></div><div class="setting-info"><div class="sname">Order Alert Sound</div><div class="sdesc">Play sound on new order</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+    <div class="section-card mb-4">
+      <div class="section-card-header"><h6>⚠️ Danger Zone</h6></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(220,53,69,.1);color:var(--red);"><i class="bi bi-pause-circle-fill"></i></div><div class="setting-info"><div class="sname">Temporarily Deactivate</div><div class="sdesc">Pause deliveries without deleting your account</div></div><button class="btn-danger-outline" onclick="showToast('⚠️ Deactivation request sent')">Pause</button></div>
+      <div class="setting-row"><div class="setting-icon" style="background:rgba(220,53,69,.1);color:var(--red);"><i class="bi bi-trash3-fill"></i></div><div class="setting-info"><div class="sname">Delete Account</div><div class="sdesc">Permanently remove your account</div></div><button class="btn-danger-outline" onclick="if(confirm('Are you sure? This cannot be undone.'))showToast('🗑️ Deletion request submitted.')">Delete</button></div>
+    </div>
+    <div class="d-flex justify-content-end mb-2"><button class="btn-save" style="background:var(--brown-dark);" onclick="showToast('👋 Logged out!')"><i class="bi bi-box-arrow-left"></i> Logout</button></div>
+  </div>
+</div><!-- end view-profile -->
+
+</div><!-- end main-content -->
+</div><!-- end layout -->
+
+<!-- ═══════════════════════════════════════
+     MOBILE BOTTOM NAV
+═══════════════════════════════════════ -->
+<div class="mobile-nav">
+  <div class="mobile-nav-items">
+    <div class="mobile-nav-item active" onclick="showView('dashboard')"><i class="bi bi-speedometer2"></i><span>Home</span></div>
+    <div class="mobile-nav-item" onclick="showView('orders')"><i class="bi bi-box-seam"></i><span>Orders</span></div>
+    <div class="mobile-nav-item" onclick="showView('map')"><i class="bi bi-geo-alt"></i><span>Map</span></div>
+    <div class="mobile-nav-item" onclick="showView('earnings')"><i class="bi bi-wallet2"></i><span>Earn</span></div>
+    <div class="mobile-nav-item" onclick="showView('profile')"><i class="bi bi-person-circle"></i><span>Profile</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODALS
+═══════════════════════════════════════ -->
+<!-- Order Detail Modal -->
+<div class="modal fade" id="orderModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="modalTitle">Order Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body p-4" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw Modal -->
+<div class="modal fade" id="withdrawModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Request Payout</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body p-4">
+        <div style="background:var(--cream);border-radius:12px;padding:14px;text-align:center;margin-bottom:20px;"><div style="font-size:12px;color:#999;margin-bottom:4px;">Available Balance</div><div style="font-family:'Playfair Display',serif;font-size:2rem;color:var(--brown-dark);">₹2,340</div></div>
+        <div class="mb-3"><label class="form-label-custom">Amount to Withdraw</label><input type="number" class="form-ctrl" placeholder="Min ₹100" max="2340"></div>
+        <div class="mb-3"><label class="form-label-custom">Payment Method</label><select class="form-ctrl"><option>UPI – PhonePe (****4321)</option><option>Bank Transfer – HDFC (****8890)</option><option>UPI – Google Pay (****1234)</option></select></div>
+        <button class="btn-amber w-100" data-bs-dismiss="modal" onclick="showToast('✅ Payout request submitted! Processing in 1–2 hours.')"><i class="bi bi-send me-1"></i> Submit Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ── VIEW SWITCHER ── */
+const VIEW_IDS = ['dashboard','orders','map','earnings','history','rating','profile'];
+const NAV_LINKS = [
+  {v:'dashboard', mob:0},
+  {v:'orders',    mob:1},
+  {v:'map',       mob:2},
+  {v:'earnings',  mob:3},
+  {v:'history',   mob:-1},
+  {v:'rating',    mob:-1},
+  {v:'profile',   mob:4},
+];
+let mapInitialized = false;
+
+function showView(name) {
+  // Hide all views
+  VIEW_IDS.forEach(id => {
+    const el = document.getElementById('view-' + id);
+    if (el) { el.className = id === 'map' ? 'view-map' : 'view'; }
+  });
+  // Show target
+  const target = document.getElementById('view-' + name);
+  if (!target) return;
+  if (name === 'map') {
+    target.classList.add('active');
+    initMap();
+    if (window._leafletMap) setTimeout(() => window._leafletMap.invalidateSize(), 100);
+  } else {
+    target.classList.add('active');
+  }
+  // Sidebar active
+  document.querySelectorAll('#sideNav a').forEach((a, i) => {
+    a.classList.toggle('active', VIEW_IDS[i] === name);
+  });
+  // Mobile nav active
+  document.querySelectorAll('.mobile-nav-item').forEach((item, i) => {
+    const mapping = ['dashboard','orders','map','earnings','profile'];
+    item.classList.toggle('active', mapping[i] === name);
+  });
+  // Run view-specific inits
+  if (name === 'orders')   filterOrders();
+  if (name === 'history')  renderHistory();
+  if (name === 'earnings') { setPeriod('today', document.querySelector('.period-btn')); renderEarningsBar(EARN_PERIODS.today.bars,'today'); }
+  if (name === 'rating')   { renderStarBreakdown(); renderRatingTrend(); }
+  // Scroll to top
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ── DASHBOARD ACTIONS ── */
+function dashMarkDelivered() {
+  const btn = document.getElementById('dashCompleteBtn');
+  btn.innerHTML = '<i class="bi bi-check2-all me-1"></i> Delivered!';
+  btn.style.background = 'var(--green)'; btn.style.color = 'white'; btn.disabled = true;
+  document.getElementById('step2').classList.remove('active'); document.getElementById('step2').classList.add('done');
+  document.getElementById('step3').classList.add('done');
+  document.getElementById('dash-deliv').textContent = '9';
+  showToast('🎉 Order #084 Delivered! +₹80 earned');
+}
+
+/* ── TOGGLE ONLINE STATUS ── */
+function toggleStatus() {
+  const pill = document.getElementById('statusPill');
+  const lbl  = document.getElementById('statusLabel');
+  pill.classList.toggle('online');
+  lbl.classList.toggle('online');
+  lbl.textContent = pill.classList.contains('online') ? 'Online' : 'Offline';
+  showToast(pill.classList.contains('online') ? '🟢 You are now Online' : '🔴 You are now Offline');
+}
+
+/* ── ORDERS ── */
+const ORDERS = [
+  {id:'GDS-2026-084',customer:'Harpreet Singh',phone:'+91 98765 43210',addr:'House No. 42, Block B, Model Town',items:'Paneer 500g + Gulab Jamun 1kg',amount:380,pay:'COD',status:'transit',time:'11:58 AM',fee:80,distance:'3.2 km'},
+  {id:'GDS-2026-085',customer:'Simran Kaur',phone:'+91 87654 32109',addr:'Civil Lines, Ludhiana',items:'Fresh Milk 2L + Butter 200g',amount:220,pay:'UPI',status:'pending',time:'12:15 PM',fee:60,distance:'4.1 km'},
+  {id:'GDS-2026-086',customer:'Rajveer Sharma',phone:'+91 76543 21098',addr:'BRS Nagar, Ludhiana',items:'Kaju Katli 500g + Ladoo 500g',amount:540,pay:'COD',status:'pending',time:'12:30 PM',fee:80,distance:'5.7 km'},
+  {id:'GDS-2026-087',customer:'Navneet Dhaliwal',phone:'+91 65432 10987',addr:'Pakhowal Road',items:'Jalebi 250g + Rasgulla 500g',amount:210,pay:'Prepaid',status:'pending',time:'12:45 PM',fee:60,distance:'2.9 km'},
+  {id:'GDS-2026-081',customer:'Gurpreet Bhatia',phone:'+91 54321 09876',addr:'Dugri Phase 2',items:'Dahi 1kg + Paneer 500g',amount:310,pay:'COD',status:'delivered',time:'10:40 AM',fee:70,distance:'3.8 km'},
+  {id:'GDS-2026-080',customer:'Manpreet Gill',phone:'+91 98111 22333',addr:'Sarabha Nagar',items:'Butter 500g + Milk 2L',amount:490,pay:'UPI',status:'delivered',time:'10:10 AM',fee:80,distance:'6.1 km'},
+  {id:'GDS-2026-079',customer:'Parminder Kaur',phone:'+91 97221 33441',addr:'Sundar Nagar',items:'Barfi 500g',amount:175,pay:'COD',status:'delivered',time:'9:30 AM',fee:50,distance:'1.9 km'},
+  {id:'GDS-2026-078',customer:'Deepak Sharma',phone:'+91 88442 55661',addr:'Model Town',items:'Pizza + Burger + Fries',amount:640,pay:'Prepaid',status:'delivered',time:'9:05 AM',fee:80,distance:'2.3 km'},
+  {id:'GDS-2026-077',customer:'Sukhwinder Singh',phone:'+91 77553 66772',addr:'Haibowal',items:'Gulab Jamun 500g + Ladoo 250g',amount:230,pay:'COD',status:'delivered',time:'8:45 AM',fee:70,distance:'4.4 km'},
+  {id:'GDS-2026-076',customer:'Harleen Kaur',phone:'+91 66442 77881',addr:'Kitchlu Nagar',items:'Milk 4L + Paneer 1kg',amount:520,pay:'UPI',status:'delivered',time:'8:20 AM',fee:90,distance:'7.2 km'},
+  {id:'GDS-2026-075',customer:'Amrit Pal',phone:'+91 55331 88990',addr:'Sherpur',items:'Kaju Katli 250g',amount:280,pay:'COD',status:'delivered',time:'7:55 AM',fee:60,distance:'3.1 km'},
+  {id:'GDS-2026-074',customer:'Kulwant Singh',phone:'+91 44220 99001',addr:'Shivpuri',items:'Milk 2L + Butter 200g',amount:195,pay:'COD',status:'delivered',time:'7:30 AM',fee:50,distance:'2.2 km'},
+  {id:'GDS-2026-073',customer:'Ranjit Kaur',phone:'+91 33119 00112',addr:'Bhai Randhir Singh Nagar',items:'Rasgulla 1kg + Barfi 500g',amount:410,pay:'Prepaid',status:'delivered',time:'7:10 AM',fee:70,distance:'4.6 km'},
+  {id:'GDS-2026-072',customer:'Vikram Kapoor',phone:'+91 22008 11223',addr:'Focal Point',items:'Jalebi 500g',amount:150,pay:'COD',status:'cancelled',time:'6:50 AM',fee:0,distance:'5.8 km'},
+];
+let currentOrderTab = 'all';
+
+function switchOrderTab(tab, btn) {
+  currentOrderTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterOrders();
+}
+
+function filterOrders() {
+  const q   = (document.getElementById('orderSearch')?.value||'').toLowerCase();
+  const pay = document.getElementById('payFilter')?.value||'';
+  const srt = document.getElementById('sortFilter')?.value||'newest';
+  let filtered = ORDERS.filter(o => {
+    const mt = currentOrderTab === 'all' || o.status === currentOrderTab;
+    const ms = !q || o.id.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q) || o.addr.toLowerCase().includes(q);
+    const mp = !pay || o.pay === pay;
+    return mt && ms && mp;
+  });
+  if (srt === 'amount') filtered = [...filtered].sort((a,b) => b.amount - a.amount);
+  const container = document.getElementById('orderList');
+  if (!container) return;
+  if (!filtered.length) { container.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><p>No orders found</p></div>'; return; }
+  container.innerHTML = filtered.map(o => `
+    <div class="order-card border-${o.status}">
+      <div class="oc-top"><div><span class="oc-id">${o.id}</span><span class="oc-time ms-2">${o.time}</span></div><span class="badge-status ${o.status}">${o.status==='transit'?'In Transit':o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span></div>
+      <div class="oc-body">
+        <div class="oc-icon"><i class="bi bi-bag-fill"></i></div>
+        <div class="oc-info"><div class="name">${o.customer}</div><div class="items">${o.items}</div>
+          <div class="oc-meta"><span><i class="bi bi-geo-alt"></i>${o.addr}</span><span><i class="bi bi-telephone"></i>${o.phone}</span><span><i class="bi bi-speedometer"></i>${o.distance}</span></div>
+        </div>
+        <div class="oc-right"><div class="oc-amt">₹${o.amount}</div><div class="oc-pay">${o.pay}</div>${o.status!=='cancelled'?`<div class="oc-fee">+₹${o.fee} fee</div>`:''}</div>
+      </div>
+      <div class="oc-actions">
+        ${o.status==='pending'?`<button class="btn-sm-action btn-accept" onclick="acceptOrder('${o.id}')"><i class="bi bi-check-circle"></i> Accept</button>`:''}
+        ${o.status==='transit'?`<button class="btn-sm-action btn-navigate-sm" onclick="showView('map')"><i class="bi bi-compass"></i> Navigate</button>`:''}
+        ${o.status==='transit'?`<button class="btn-sm-action btn-delivered" onclick="markOrderDelivered('${o.id}')"><i class="bi bi-check2-all"></i> Mark Delivered</button>`:''}
+        <button class="btn-sm-action btn-details" onclick="showOrderDetail('${o.id}')"><i class="bi bi-eye"></i> Details</button>
+        ${o.status==='pending'?`<button class="btn-sm-action btn-cancel-sm" onclick="cancelOrder('${o.id}')"><i class="bi bi-x-circle"></i> Cancel</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function acceptOrder(id) { const o=ORDERS.find(x=>x.id===id); if(o){o.status='transit';filterOrders();showToast('✅ Order accepted!');} }
+function markOrderDelivered(id) { const o=ORDERS.find(x=>x.id===id); if(o){o.status='delivered';filterOrders();showToast('🎉 Delivered! +₹'+o.fee+' earned');} }
+function cancelOrder(id) { const o=ORDERS.find(x=>x.id===id); if(o&&confirm('Cancel '+id+'?')){o.status='cancelled';o.fee=0;filterOrders();} }
+function showOrderDetail(id) {
+  const o=ORDERS.find(x=>x.id===id); if(!o)return;
+  document.getElementById('modalTitle').textContent = o.id;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-row"><span class="lbl">Customer</span><span class="val">${o.customer}</span></div>
+    <div class="detail-row"><span class="lbl">Phone</span><span class="val">${o.phone}</span></div>
+    <div class="detail-row"><span class="lbl">Address</span><span class="val">${o.addr}</span></div>
+    <div class="detail-row"><span class="lbl">Items</span><span class="val">${o.items}</span></div>
+    <div class="detail-row"><span class="lbl">Amount</span><span class="val">₹${o.amount}</span></div>
+    <div class="detail-row"><span class="lbl">Payment</span><span class="val">${o.pay}</span></div>
+    <div class="detail-row"><span class="lbl">Delivery Fee</span><span class="val" style="color:var(--green)">+₹${o.fee}</span></div>
+    <div class="detail-row"><span class="lbl">Distance</span><span class="val">${o.distance}</span></div>
+    <div class="detail-row"><span class="lbl">Status</span><span class="val"><span class="badge-status ${o.status}">${o.status==='transit'?'In Transit':o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span></span></div>
+    <div class="detail-row"><span class="lbl">Time</span><span class="val">${o.time}</span></div>`;
+  new bootstrap.Modal(document.getElementById('orderModal')).show();
+}
+
+/* ── MAP ── */
+function initMap() {
+  if (mapInitialized) return;
+  mapInitialized = true;
+  const STORE   = [30.9010, 75.8573];
+  const RIDER   = [30.9055, 75.8680];
+  const DROPOFF = [30.9120, 75.8800];
+  const map = L.map('leaflet-map', {zoomControl:false}).setView(RIDER, 14);
+  window._leafletMap = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(map);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  const mkIcon = (color,emoji) => L.divIcon({className:'',html:`<div style="background:${color};width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px rgba(0,0,0,.35);border:3px solid white;">${emoji}</div>`,iconSize:[38,38],iconAnchor:[19,19]});
+  L.marker(STORE,{icon:mkIcon('#6b3e26','🥛')}).addTo(map).bindPopup('<b style="color:#6b3e26">Gill Dairy & Sweets</b><br>Main Bazar – Pickup Point');
+  const riderM = L.marker(RIDER,{icon:mkIcon('#ff7a18','🛵')}).addTo(map).bindPopup('<b>Arjun Singh</b><br>GDS-041 · En route');
+  L.marker(DROPOFF,{icon:mkIcon('#28a745','📍')}).addTo(map).bindPopup('<b>Harpreet Singh</b><br>House No. 42, Block B<br>Model Town, Ludhiana');
+  const route = [STORE,[30.9028,75.8612],[30.9042,75.8650],RIDER,[30.9068,75.8720],[30.9092,75.8758],DROPOFF];
+  L.polyline(route.slice(0,4),{color:'#28a745',weight:5,opacity:.8}).addTo(map);
+  L.polyline(route.slice(3),{color:'#ff7a18',weight:5,opacity:.9,dashArray:'10,6'}).addTo(map);
+  map.fitBounds([STORE,DROPOFF],{padding:[80,80]});
+  let step=0; const rem=route.slice(3);
+  setInterval(()=>{if(step<rem.length-1){step++;riderM.setLatLng(rem[step]);}},4000);
+  let eta=8; setInterval(()=>{if(eta>1)eta--;document.getElementById('mapEta').textContent=eta+' min';},12000);
+  setInterval(()=>{const n=new Date();document.getElementById('mapClock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},1000);
+}
+
+function toggleMapPanel() {
+  const p=document.getElementById('mapPanel'); const visible=p.style.display!=='none';
+  p.style.display=visible?'none':''; document.getElementById('panelIcon').className=visible?'bi bi-layout-sidebar-inset':'bi bi-layout-sidebar';
+}
+
+/* ── EARNINGS ── */
+const EARN_PERIODS = {
+  today:{sc1:'₹640',sl1:'Earned Today',sc2:'8',sl2:'Deliveries',sc3:'₹80',sl3:'Best Order',sc4:'₹80',sl4:'Avg/Order',bars:[0,0,0,0,0,100,0]},
+  week: {sc1:'₹3,840',sl1:'Earned This Week',sc2:'48',sl2:'Deliveries',sc3:'₹95',sl3:'Best Order',sc4:'₹80',sl4:'Avg/Order',bars:[60,80,50,95,70,100,30]},
+  month:{sc1:'₹18,640',sl1:'Earned This Month',sc2:'234',sl2:'Deliveries',sc3:'₹95',sl3:'Best Order',sc4:'₹79.7',sl4:'Avg/Order',bars:[75,85,60,90,80,95,70]},
+  all:  {sc1:'₹72,400',sl1:'Total Earned',sc2:'890',sl2:'Total Deliveries',sc3:'₹95',sl3:'Best Order',sc4:'₹81.3',sl4:'Avg/Order',bars:[55,70,65,85,90,80,75]},
+};
+const DAY_LBLS = ['Mon','Tue','Wed','Thu','Fri','Today','Sun'];
+
+function setPeriod(p, btn) {
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active');
+  const d=EARN_PERIODS[p]||EARN_PERIODS.today;
+  ['esc1','esl1','esc2','esl2','esc3','esl3','esc4','esl4'].forEach(k=>{ const el=document.getElementById(k); if(el)el.textContent=d[k];});
+  renderEarningsBar(d.bars,p);
+}
+
+function renderEarningsBar(percents,period) {
+  const el=document.getElementById('earningsBar'); if(!el)return;
+  el.innerHTML=percents.map((p,i)=>`
+    <div class="bar-col">
+      <div class="bar-val" style="font-size:9px;color:${DAY_LBLS[i]==='Today'?'var(--orange)':'#999'};font-weight:700;margin-bottom:2px;">${p>10?'₹'+Math.round(p*6.5):''}</div>
+      <div class="bar-outer ${DAY_LBLS[i]==='Today'?'orange-bar':'amber-bar'}" style="height:${Math.max(p,4)}%;width:100%;"></div>
+      <div class="bar-lbl ${DAY_LBLS[i]==='Today'?'today-lbl':''}">${DAY_LBLS[i]}</div>
+    </div>`).join('');
+}
+
+/* ── HISTORY ── */
+const HISTORY = [
+  {id:'GDS-2026-081',customer:'Gurpreet Bhatia',addr:'Dugri Phase 2',amount:310,fee:70,time:'10:40 AM',date:'2026-05-07',status:'delivered',rating:5,km:3.8},
+  {id:'GDS-2026-080',customer:'Manpreet Gill',addr:'Sarabha Nagar',amount:490,fee:80,time:'10:10 AM',date:'2026-05-07',status:'delivered',rating:5,km:6.1},
+  {id:'GDS-2026-079',customer:'Parminder Kaur',addr:'Sundar Nagar',amount:175,fee:50,time:'9:30 AM',date:'2026-05-07',status:'delivered',rating:4,km:1.9},
+  {id:'GDS-2026-078',customer:'Deepak Sharma',addr:'Model Town',amount:640,fee:80,time:'9:05 AM',date:'2026-05-07',status:'delivered',rating:5,km:2.3},
+  {id:'GDS-2026-067',customer:'Sukhwinder Singh',addr:'Haibowal',amount:230,fee:70,time:'7:20 PM',date:'2026-05-06',status:'delivered',rating:5,km:4.4},
+  {id:'GDS-2026-066',customer:'Harleen Kaur',addr:'Kitchlu Nagar',amount:520,fee:90,time:'6:50 PM',date:'2026-05-06',status:'delivered',rating:4,km:7.2},
+  {id:'GDS-2026-065',customer:'Amrit Pal',addr:'Sherpur',amount:280,fee:60,time:'5:30 PM',date:'2026-05-06',status:'delivered',rating:5,km:3.1},
+  {id:'GDS-2026-064',customer:'Kulwant Singh',addr:'Shivpuri',amount:195,fee:50,time:'4:15 PM',date:'2026-05-06',status:'cancelled',rating:0,km:0},
+  {id:'GDS-2026-063',customer:'Ranjit Kaur',addr:'Bhai Randhir Singh Nagar',amount:410,fee:70,time:'3:40 PM',date:'2026-05-06',status:'delivered',rating:5,km:4.6},
+  {id:'GDS-2026-055',customer:'Navjot Sidhu',addr:'Civil Lines',amount:380,fee:70,time:'7:45 PM',date:'2026-05-05',status:'delivered',rating:5,km:4.2},
+  {id:'GDS-2026-054',customer:'Gurtej Anand',addr:'BRS Nagar',amount:270,fee:60,time:'6:20 PM',date:'2026-05-05',status:'delivered',rating:5,km:5.7},
+  {id:'GDS-2026-053',customer:'Preet Kaur',addr:'Pakhowal Road',amount:490,fee:80,time:'5:10 PM',date:'2026-05-05',status:'cancelled',rating:0,km:0},
+  {id:'GDS-2026-052',customer:'Balwinder Singh',addr:'Dugri Phase 1',amount:220,fee:60,time:'3:30 PM',date:'2026-05-05',status:'delivered',rating:4,km:3.5},
+];
+const HIST_LBLS = {'2026-05-07':'Today – 7 May 2026','2026-05-06':'Yesterday – 6 May 2026','2026-05-05':'Monday – 5 May 2026'};
+
+function renderHistory() {
+  const q  = (document.getElementById('histSearch')?.value||'').toLowerCase();
+  const st = document.getElementById('histStatusFilter')?.value||'';
+  const fr = document.getElementById('histFrom')?.value||'';
+  const to = document.getElementById('histTo')?.value||'';
+  const filtered = HISTORY.filter(o=>(!q||o.id.toLowerCase().includes(q)||o.customer.toLowerCase().includes(q))&&(!st||o.status===st)&&(!fr||o.date>=fr)&&(!to||o.date<=to));
+  const groups = {};
+  filtered.forEach(o=>{ if(!groups[o.date])groups[o.date]=[]; groups[o.date].push(o); });
+  let html='';
+  Object.entries(groups).forEach(([date,orders])=>{
+    const tf=orders.filter(o=>o.status==='delivered').reduce((s,o)=>s+o.fee,0);
+    html+=`<div class="day-group"><div class="day-label">${HIST_LBLS[date]||date}<span class="day-summary">${orders.length} deliveries &nbsp;·&nbsp; ₹${tf} earned</span></div>
+    ${orders.map(o=>`<div class="hist-row ${o.status==='cancelled'?'cancelled':''}">
+      <div class="hist-icon">${o.status==='delivered'?'<i class="bi bi-check-circle-fill"></i>':'<i class="bi bi-x-circle-fill"></i>'}</div>
+      <div class="hist-info"><div class="hid">${o.id}</div><div class="hname">${o.customer}</div><div class="haddr"><i class="bi bi-geo-alt me-1"></i>${o.addr}, Ludhiana · ${o.km?o.km+' km':'—'}</div></div>
+      <div class="hist-right"><div class="hamt">₹${o.amount}</div>${o.status==='delivered'?`<div class="hfee">+₹${o.fee} fee</div>`:'<div style="font-size:12px;color:var(--red);font-weight:700;">Cancelled</div>'}${o.rating?`<div class="hstar">${'★'.repeat(o.rating)}${'☆'.repeat(5-o.rating)}</div>`:''}<div class="htime">${o.time}</div></div>
+    </div>`).join('')}</div>`;
+  });
+  if(!html)html='<div class="empty-state"><i class="bi bi-inbox"></i><p>No history found</p></div>';
+  const el=document.getElementById('histList'); if(el)el.innerHTML=html;
+}
+
+/* ── RATING ── */
+const STAR_DATA = [[5,701],[4,118],[3,38],[2,12],[1,5]];
+const TOTAL_REVIEWS = STAR_DATA.reduce((s,r)=>s+r[1],0);
+
+function renderStarBreakdown() {
+  const el=document.getElementById('starBreakdown'); if(!el)return;
+  el.innerHTML=STAR_DATA.map(([s,c])=>`
+    <div class="star-row">
+      <div class="star-label"><i class="bi bi-star-fill"></i> ${s}</div>
+      <div class="star-track"><div class="star-fill" style="width:${(c/TOTAL_REVIEWS*100).toFixed(1)}%"></div></div>
+      <div class="star-count">${c}</div>
+      <div class="star-pct">${(c/TOTAL_REVIEWS*100).toFixed(0)}%</div>
+    </div>`).join('');
+}
+
+function renderRatingTrend() {
+  const el=document.getElementById('ratingTrend'); if(!el)return;
+  const DATA=[{m:'Dec',r:4.6},{m:'Jan',r:4.7},{m:'Feb',r:4.7},{m:'Mar',r:4.8},{m:'Apr',r:4.8},{m:'May',r:4.8}];
+  el.innerHTML=DATA.map((d,i)=>`
+    <div class="trend-col">
+      <div class="trend-val">${d.r}</div>
+      <div class="trend-bar" style="height:${((d.r-4.4)/(5-4.4)*100).toFixed(0)}%;width:100%;${i===DATA.length-1?'opacity:1':''}"></div>
+      <div class="trend-lbl">${d.m}</div>
+    </div>`).join('');
+}
+
+/* ── PROFILE TABS ── */
+function switchProfileTab(name, btn) {
+  document.querySelectorAll('.profile-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.ptab-pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  const pane=document.getElementById('ptab-'+name); if(pane)pane.classList.add('active');
+}
+
+function toggleProfileEdit(key) {
+  const form=document.getElementById(key+'-form'); const view=document.getElementById(key+'-view');
+  if(!form||!view)return;
+  const hidden=form.style.display==='none';
+  form.style.display=hidden?'block':'none'; view.style.display=hidden?'none':'';
+}
+function saveProfileEdit(key) { toggleProfileEdit(key); showToast('✅ Changes saved!'); }
+function cancelProfileEdit(key) { const form=document.getElementById(key+'-form'),view=document.getElementById(key+'-view'); if(form)form.style.display='none'; if(view)view.style.display=''; }
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--brown-dark);color:white;padding:10px 22px;border-radius:20px;font-size:13px;font-weight:700;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);white-space:nowrap;pointer-events:none;';
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+/* ── INIT ── */
+window.addEventListener('DOMContentLoaded',()=>{
+  filterOrders();
+  renderHistory();
+  renderStarBreakdown();
+  renderRatingTrend();
+  renderEarningsBar(EARN_PERIODS.today.bars,'today');
+});
+</script>
+</body>
+
+</html>

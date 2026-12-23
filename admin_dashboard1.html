@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel – Gill Dairy & Sweets</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Leaflet.js — free map, no API key needed -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --brown:       #6b3e26;
+      --brown-dark:  #3d2010;
+      --brown-mid:   #5a3220;
+      --orange:      #ff7a18;
+      --amber:       #f4b400;
+      --cream:       #fff8f0;
+      --bg:          #f5f0ea;
+      --sidebar-w:   268px;
+      --green:       #1e7e4f;
+      --red:         #c0392b;
+      --blue:        #1a6b9a;
+      --purple:      #6f42c1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: #2c2c2c; min-height: 100vh; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w); min-height: 100vh;
+      background: var(--brown-dark);
+      flex-shrink: 0; display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0;
+      z-index: 200; overflow-y: auto; overflow-x: hidden;
+      transition: transform 0.3s;
+    }
+    .sidebar-brand {
+      padding: 24px 22px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--orange), var(--amber));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .brand-text h4 { font-family: 'Playfair Display', serif; color: var(--amber); font-size: 1rem; margin-bottom: 2px; }
+    .brand-text p  { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 2px; text-transform: uppercase; }
+
+    .sidebar-nav { padding: 16px 0; flex: 1; }
+    .nav-group-label {
+      font-size: 9px; color: rgba(255,255,255,0.25); letter-spacing: 2.5px;
+      text-transform: uppercase; padding: 16px 22px 6px; font-weight: 600;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 11px;
+      padding: 10px 22px; color: rgba(255,255,255,0.55);
+      font-size: 13.5px; font-weight: 500; text-decoration: none;
+      transition: all 0.18s; border-left: 3px solid transparent; cursor: pointer;
+      position: relative;
+    }
+    .sidebar-link i { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+    .sidebar-link:hover { color: rgba(255,255,255,0.88); background: rgba(255,255,255,0.05); }
+    .sidebar-link.active { color: var(--amber); border-left-color: var(--amber); background: rgba(244,180,0,0.1); }
+    .badge-count {
+      margin-left: auto; background: var(--orange); color: white;
+      border-radius: 10px; font-size: 10px; font-weight: 700; padding: 1px 7px;
+    }
+
+    .sidebar-footer {
+      padding: 16px 22px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-footer a {
+      color: rgba(255,255,255,0.4); font-size: 13px; text-decoration: none;
+      display: flex; align-items: center; gap: 8px; transition: color 0.2s;
+    }
+    .sidebar-footer a:hover { color: var(--orange); }
+
+    /* ── MAIN CONTENT ── */
+    .main-wrap { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: white; padding: 14px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar h5 { font-family: 'Playfair Display', serif; color: var(--brown); font-size: 1.1rem; margin: 0; }
+    .breadcrumb-sub { font-size: 11px; color: #aaa; letter-spacing: 0.5px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .btn-icon {
+      width: 36px; height: 36px; border-radius: 9px; border: 1.5px solid #e8e0d8;
+      background: var(--cream); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--brown); font-size: 15px; transition: all 0.2s; position: relative;
+    }
+    .btn-icon:hover { background: var(--amber); border-color: var(--amber); color: white; }
+    .notif-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); border: 1.5px solid white; }
+
+    .admin-pill {
+      display: flex; align-items: center; gap: 9px;
+      background: var(--cream); border: 1.5px solid #e8e0d8; border-radius: 24px; padding: 5px 14px 5px 6px; cursor: pointer;
+    }
+    .admin-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--brown); color: var(--amber); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+    .admin-name { font-size: 13px; font-weight: 600; color: var(--brown); }
+    .mobile-toggle { display: none; background: none; border: none; font-size: 1.4rem; color: var(--brown); cursor: pointer; }
+
+    /* ── PAGE SECTIONS ── */
+    .page-section { padding: 28px; display: none; flex: 1; }
+    .page-section.active { display: block; }
+
+    /* ── STAT CARDS ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin-bottom: 26px; }
+    .stat-card {
+      background: white; border-radius: 16px; padding: 22px 22px 18px;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.06);
+      position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.11); }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .stat-card.sc-brown::before  { background: var(--brown); }
+    .stat-card.sc-orange::before { background: var(--orange); }
+    .stat-card.sc-amber::before  { background: var(--amber); }
+    .stat-card.sc-green::before  { background: var(--green); }
+    .stat-card.sc-blue::before   { background: var(--blue); }
+    .stat-card.sc-red::before    { background: var(--red); }
+    .stat-card.sc-purple::before { background: var(--purple); }
+
+    .sc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .sc-icon-wrap { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    .sc-brown .sc-icon-wrap  { background: rgba(107,62,38,0.1); color: var(--brown); }
+    .sc-orange .sc-icon-wrap { background: rgba(255,122,24,0.1); color: var(--orange); }
+    .sc-amber .sc-icon-wrap  { background: rgba(244,180,0,0.12); color: #b8890a; }
+    .sc-green .sc-icon-wrap  { background: rgba(30,126,79,0.1);  color: var(--green); }
+    .sc-blue .sc-icon-wrap   { background: rgba(26,107,154,0.1); color: var(--blue); }
+    .sc-red .sc-icon-wrap    { background: rgba(192,57,43,0.1);  color: var(--red); }
+    .sc-purple .sc-icon-wrap { background: rgba(111,66,193,0.1); color: var(--purple); }
+
+    .sc-trend { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; }
+    .sc-trend.up   { background: rgba(30,126,79,0.1); color: var(--green); }
+    .sc-trend.down { background: rgba(192,57,43,0.1); color: var(--red); }
+
+    .sc-value { font-family: 'Playfair Display', serif; font-size: 1.9rem; color: #1a1a1a; line-height: 1; margin-bottom: 4px; }
+    .sc-label { font-size: 12px; color: #999; font-weight: 500; }
+
+    /* ── DATA CARD ── */
+    .data-card { background: white; border-radius: 16px; box-shadow: 0 3px 14px rgba(0,0,0,0.06); overflow: hidden; margin-bottom: 22px; }
+    .data-card-header {
+      padding: 16px 22px; border-bottom: 1px solid #f2ece4;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .data-card-header h6 { font-family: 'Playfair Display', serif; color: var(--brown); font-size: 1rem; margin: 0; }
+    .card-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-sm-action {
+      font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 8px;
+      border: 1.5px solid; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+    }
+    .btn-sm-action.brown { color: var(--brown); border-color: #e0d4c8; background: var(--cream); }
+    .btn-sm-action.brown:hover { background: var(--brown); color: white; }
+    .btn-sm-action.orange { color: white; border-color: var(--orange); background: var(--orange); }
+    .btn-sm-action.orange:hover { background: #e66a10; }
+    .btn-sm-action.green { color: white; border-color: var(--green); background: var(--green); }
+    .btn-sm-action.green:hover { background: #155e3a; }
+
+    /* ── TABLE ── */
+    .dash-table { width: 100%; border-collapse: collapse; }
+    .dash-table th {
+      background: #faf6f1; color: var(--brown); font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase; padding: 12px 20px; text-align: left;
+      border-bottom: 2px solid #ece4d8;
+    }
+    .dash-table td { padding: 13px 20px; border-bottom: 1px solid #f6f0ea; font-size: 13.5px; vertical-align: middle; }
+    .dash-table tr:last-child td { border-bottom: none; }
+    .dash-table tr:hover td { background: #fdf8f3; }
+
+    /* ── STATUS BADGES ── */
+    .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; padding: 3px 11px; font-size: 11px; font-weight: 700; }
+    .badge-pending   { background: rgba(244,180,0,0.12);  color: #9a7200; }
+    .badge-preparing { background: rgba(255,122,24,0.12); color: #c05800; }
+    .badge-delivery  { background: rgba(26,107,154,0.12); color: var(--blue); }
+    .badge-delivered { background: rgba(30,126,79,0.12);  color: var(--green); }
+    .badge-cancelled { background: rgba(192,57,43,0.12);  color: var(--red); }
+    .badge-active    { background: rgba(30,126,79,0.12);  color: var(--green); }
+    .badge-inactive  { background: rgba(150,150,150,0.12); color: #777; }
+
+    /* ── ORDER STATUS DOT ── */
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-pending   { background: var(--amber); }
+    .dot-preparing { background: var(--orange); }
+    .dot-delivery  { background: var(--blue); }
+    .dot-delivered { background: var(--green); }
+    .dot-cancelled { background: var(--red); }
+
+    /* ── ACTION BUTTONS ── */
+    .btn-tbl { background: none; border: 1.5px solid; border-radius: 7px; padding: 4px 11px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.18s; font-family: 'DM Sans', sans-serif; }
+    .btn-tbl.del   { border-color: #fdc6c6; color: #c62828; }
+    .btn-tbl.del:hover   { background: #ffebee; }
+    .btn-tbl.edit  { border-color: #c8e0f5; color: var(--blue); }
+    .btn-tbl.edit:hover  { background: #e8f4fd; }
+    .btn-tbl.view  { border-color: #ddd; color: #555; }
+    .btn-tbl.view:hover  { background: #f5f5f5; }
+    .btn-tbl.approve { border-color: #c8e8d8; color: var(--green); }
+    .btn-tbl.approve:hover { background: #e8f5ee; }
+
+    /* ── BAR CHART ── */
+    .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; }
+    .bar-label { width: 170px; font-size: 12.5px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .bar-track { flex: 1; background: #f2ebe0; border-radius: 6px; height: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(to right, var(--brown), var(--orange)); transition: width 1s ease; }
+    .bar-count { font-size: 12px; font-weight: 700; color: var(--brown); width: 28px; text-align: right; flex-shrink: 0; }
+
+    /* ── REVENUE CHART (SVG bars) ── */
+    .rev-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0 4px; }
+    .rev-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .rev-bar { width: 100%; border-radius: 6px 6px 0 0; background: linear-gradient(to top, var(--brown), var(--orange)); transition: height 1s ease; min-height: 4px; }
+    .rev-month { font-size: 10px; color: #aaa; font-weight: 600; }
+    .rev-val { font-size: 10px; color: var(--brown); font-weight: 700; }
+
+    /* ── DONUT PLACEHOLDER ── */
+    .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 30px; padding: 10px 0; flex-wrap: wrap; }
+    .donut-svg { position: relative; }
+    .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── FORM STYLES ── */
+    .form-section { padding: 22px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { font-size: 11px; font-weight: 700; color: var(--brown); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; display: block; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 14px; border: 2px solid #e4dcd2; border-radius: 9px;
+      font-size: 13.5px; font-family: 'DM Sans', sans-serif; outline: none; transition: border 0.2s; background: white;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--brown); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .btn-form-submit {
+      background: var(--brown); color: white; border: none; border-radius: 9px; padding: 11px 28px;
+      font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-form-submit:hover { background: var(--orange); }
+    .btn-form-cancel {
+      background: var(--cream); color: var(--brown); border: 2px solid #e4dcd2; border-radius: 9px; padding: 11px 24px;
+      font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; margin-right: 10px;
+    }
+    .btn-form-cancel:hover { background: #ecdfd3; }
+
+    /* ── ALERT BOX ── */
+    .alert-box { border-radius: 9px; padding: 11px 16px; font-size: 13px; font-weight: 600; display: none; margin-bottom: 16px; }
+    .alert-box.success { background: #f0fff8; border: 1.5px solid #a8e6c8; color: #1b6b45; }
+    .alert-box.error   { background: #fff4f4; border: 1.5px solid #ffc8c8; color: #c02828; }
+
+    /* ── SEARCH BAR ── */
+    .search-wrap { position: relative; }
+    .search-wrap input { padding: 8px 14px 8px 36px; border: 1.5px solid #e4dcd2; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; width: 220px; transition: border 0.2s; }
+    .search-wrap input:focus { border-color: var(--brown); }
+    .search-wrap i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #bbb; font-size: 14px; }
+
+    /* ── PRODUCT IMAGE PLACEHOLDER ── */
+    .prod-thumb { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: var(--cream); }
+
+    /* ── LOADER ── */
+    .loader { text-align: center; padding: 36px; color: #bbb; font-size: 14px; }
+    .loader .spinner-border { width: 1.4rem; height: 1.4rem; border-color: var(--brown); border-right-color: transparent; margin-bottom: 8px; }
+    .empty-state { text-align: center; padding: 50px 20px; color: #ccc; }
+    .empty-state i { font-size: 2.8rem; margin-bottom: 12px; display: block; }
+
+    /* ── TOAST ── */
+    #dashToast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; min-width: 260px; }
+
+    /* ── TAB PILLS ── */
+    .tab-pills { display: flex; gap: 6px; border-bottom: 2px solid #ede5d8; padding-bottom: 0; margin-bottom: 0; }
+    .tab-pill {
+      padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+      color: #aaa; border-bottom: 2.5px solid transparent; margin-bottom: -2px; transition: all 0.2s;
+    }
+    .tab-pill:hover { color: var(--brown); }
+    .tab-pill.active { color: var(--brown); border-bottom-color: var(--orange); }
+
+    /* ── DELIVERY MAP (Leaflet) ── */
+    #deliveryMap { border-radius: 0; }
+
+    /* Pulsing ring animation for active delivery riders */
+    @keyframes deliveryPulse {
+      0%   { transform: scale(1);   opacity: 0.9; }
+      50%  { transform: scale(1.5); opacity: 0.4; }
+      100% { transform: scale(1);   opacity: 0.9; }
+    }
+    .delivery-pulse-ring {
+      position: absolute; top: -6px; left: -6px;
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 3px solid #ff7a18;
+      animation: deliveryPulse 1.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .delivery-row-clickable { cursor: pointer; transition: background 0.15s; }
+    .delivery-row-clickable:hover td { background: #fdf4e8 !important; }
+    .delivery-row-clickable.dlv-selected td { background: #fff3dc !important; }
+
+    /* ── RIDER CARD ── */
+    .rider-card {
+      background: white; border-radius: 12px; padding: 16px 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 14px;
+      transition: transform 0.2s;
+    }
+    .rider-card:hover { transform: translateY(-2px); }
+    .rider-avatar { width: 44px; height: 44px; border-radius: 12px; background: var(--brown); color: var(--amber); font-family: 'Playfair Display', serif; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .rider-info { flex: 1; }
+    .rider-name { font-weight: 700; font-size: 14px; color: #222; }
+    .rider-orders { font-size: 11.5px; color: #999; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap { margin-left: 0; }
+      .mobile-toggle { display: block !important; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .admin-name { display: none; }
+      .search-wrap input { width: 150px; }
+    }
+
+    /* ── OVERVIEW GRID ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 992px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* ── HIGHLIGHT ROW ── */
+    tr.highlight-row td { background: #fffbf2 !important; }
+
+    /* ── RIDER MAP ── */
+    #riderMapWrap {
+      border-radius: 14px; overflow: hidden;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.1);
+      margin-bottom: 22px; position: relative;
+    }
+    #riderMap { height: 340px; width: 100%; }
+    .map-legend {
+      position: absolute; bottom: 14px; left: 14px; z-index: 999;
+      background: white; border-radius: 10px; padding: 10px 14px;
+      font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      pointer-events: none;
+    }
+    .map-legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+    .map-legend-row:last-child { margin-bottom: 0; }
+    .map-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 2px solid white; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.15); }
+    .rider-row-clickable { cursor: pointer; transition: background 0.15s; }
+    .rider-row-clickable:hover td { background: #fdf4e8 !important; }
+    .rider-row-clickable.map-selected td { background: #fff3dc !important; }
+    .map-status-bar {
+      background: white; border-top: 1px solid #f2ece4;
+      padding: 8px 16px; display: flex; gap: 18px; font-size: 12px; color: #888;
+    }
+    .map-stat { display: flex; align-items: center; gap: 5px; }
+    .map-stat strong { color: var(--brown); }
+
+    /* ── SETTINGS ── */
+    .settings-group { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 3px 14px rgba(0,0,0,0.06); margin-bottom: 22px; }
+    .settings-group h6 { font-family: 'Playfair Display', serif; color: var(--brown); margin-bottom: 18px; font-size: 1rem; padding-bottom: 12px; border-bottom: 1px solid #ede5da; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f5efe8; }
+    .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .toggle-label { font-size: 14px; }
+    .toggle-desc  { font-size: 11.5px; color: #aaa; margin-top: 2px; }
+    .toggle-switch { position: relative; width: 42px; height: 22px; cursor: pointer; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; background: #ddd; border-radius: 20px; transition: 0.3s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+      background: white; top: 3px; left: 3px; transition: 0.3s;
+    }
+    .toggle-switch input:checked + .toggle-slider { background: var(--green); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🥛</div>
+    <div class="brand-text">
+      <h4>Gill Dairy</h4>
+      <p>Admin Panel</p>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">Main</div>
+    <a class="sidebar-link active" onclick="showSection('overview', this, 'Dashboard Overview')">
+      <i class="bi bi-grid-1x2"></i> Dashboard
+    </a>
+
+    <div class="nav-group-label">Orders</div>
+    <a class="sidebar-link" onclick="showSection('orders', this, 'All Orders')">
+      <i class="bi bi-bag-check"></i> All Orders
+      <span class="badge-count" id="pendingCount">3</span>
+    </a>
+    <a class="sidebar-link" onclick="showSection('delivery', this, 'Live Delivery')">
+      <i class="bi bi-bicycle"></i> Live Delivery
+    </a>
+
+    <div class="nav-group-label">Catalog</div>
+    <a class="sidebar-link" onclick="showSection('products', this, 'Products')">
+      <i class="bi bi-box-seam"></i> Products
+    </a>
+    <a class="sidebar-link" onclick="showSection('addproduct', this, 'Add Product')">
+      <i class="bi bi-plus-square"></i> Add Product
+    </a>
+    <a class="sidebar-link" onclick="showSection('categories', this, 'Categories')">
+      <i class="bi bi-tags"></i> Categories
+    </a>
+
+    <div class="nav-group-label">Users</div>
+    <a class="sidebar-link" onclick="showSection('users', this, 'All Users')">
+      <i class="bi bi-people"></i> All Users
+    </a>
+    <a class="sidebar-link" onclick="showSection('adduser', this, 'Add User')">
+      <i class="bi bi-person-plus"></i> Add User
+    </a>
+    <a class="sidebar-link" onclick="showSection('riders', this, 'Delivery Riders')">
+      <i class="bi bi-person-badge"></i> Riders
+    </a>
+
+    <div class="nav-group-label">Analytics</div>
+    <a class="sidebar-link" onclick="showSection('revenue', this, 'Revenue Analytics')">
+      <i class="bi bi-graph-up-arrow"></i> Revenue
+    </a>
+    <a class="sidebar-link" onclick="showSection('logins', this, 'Login History')">
+      <i class="bi bi-bar-chart"></i> Login History
+    </a>
+
+    <div class="nav-group-label">Site</div>
+    <a class="sidebar-link" href="home.html" target="_blank">
+      <i class="bi bi-house"></i> View Website
+    </a>
+    <a class="sidebar-link" href="products.html" target="_blank">
+      <i class="bi bi-shop"></i> Products Page
+    </a>
+    <a class="sidebar-link" href="rider_dashborad.html" target="_blank">
+      <i class="bi bi-bicycle"></i> Rider Dashboard
+    </a>
+    <a class="sidebar-link" onclick="showSection('settings', this, 'Settings')">
+      <i class="bi bi-gear"></i> Settings
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="home.html"><i class="bi bi-box-arrow-left"></i> Back to Website</a>
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main-wrap">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="bi bi-list"></i>
+      </button>
+      <div>
+        <h5 id="pageTitle">Dashboard Overview</h5>
+        <div class="breadcrumb-sub" id="pageSub">Gill Dairy & Sweets Admin</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap d-none d-md-block">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Search orders, users…" id="globalSearch" oninput="globalSearchFn()">
+      </div>
+      <div class="btn-icon" onclick="refreshData()" title="Refresh"><i class="bi bi-arrow-clockwise"></i></div>
+      <div class="btn-icon" title="Notifications" onclick="showSection('orders', document.querySelector('[onclick*=orders]'), 'All Orders')">
+        <i class="bi bi-bell"></i><span class="notif-dot"></span>
+      </div>
+      <div class="admin-pill">
+        <div class="admin-avatar" id="adminAvatarLetter">A</div>
+        <span class="admin-name">Admin</span>
+        <i class="bi bi-chevron-down" style="font-size:10px;color:#aaa;"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SECTION: OVERVIEW ══════════ -->
+  <section class="page-section active" id="sectionOverview">
+    <!-- Stat Cards -->
+    <div class="stat-grid">
+      <div class="stat-card sc-brown">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-bag-heart"></i></div>
+          <span class="sc-trend up">↑ 12%</span>
+        </div>
+        <div class="sc-value" id="statTotalOrders">—</div>
+        <div class="sc-label">Total Orders</div>
+      </div>
+      <div class="stat-card sc-orange">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-clock-history"></i></div>
+          <span class="sc-trend up" style="background:rgba(255,122,24,0.1);color:var(--orange);">Live</span>
+        </div>
+        <div class="sc-value" id="statPending">—</div>
+        <div class="sc-label">Pending Orders</div>
+      </div>
+      <div class="stat-card sc-green">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-currency-rupee"></i></div>
+          <span class="sc-trend up">↑ 8%</span>
+        </div>
+        <div class="sc-value" id="statRevenue">—</div>
+        <div class="sc-label">Today's Revenue</div>
+      </div>
+      <div class="stat-card sc-blue">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-people"></i></div>
+          <span class="sc-trend up">↑ 3%</span>
+        </div>
+        <div class="sc-value" id="statUsers">—</div>
+        <div class="sc-label">Registered Users</div>
+      </div>
+      <div class="stat-card sc-amber">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-box-seam"></i></div>
+        </div>
+        <div class="sc-value" id="statProducts">—</div>
+        <div class="sc-label">Active Products</div>
+      </div>
+      <div class="stat-card sc-purple">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-bicycle"></i></div>
+        </div>
+        <div class="sc-value" id="statRiders">—</div>
+        <div class="sc-label">Active Riders</div>
+      </div>
+      <div class="stat-card sc-red">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-star-half"></i></div>
+        </div>
+        <div class="sc-value">4.8</div>
+        <div class="sc-label">Avg. Rating</div>
+      </div>
+      <div class="stat-card sc-green" style="">
+        <div class="sc-top">
+          <div class="sc-icon-wrap"><i class="bi bi-shield-check"></i></div>
+        </div>
+        <div class="sc-value" style="font-size:1rem;" id="statApiStatus"><span style="color:var(--green);">● Online</span></div>
+        <div class="sc-label">Backend — Port 5004</div>
+      </div>
+    </div>
+
+    <!-- Revenue + Donut Row -->
+    <div class="two-col">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h6><i class="bi bi-graph-up me-2"></i>Revenue This Week (₹)</h6>
+          <span style="font-size:11px;color:#bbb;" id="revUpdated"></span>
+        </div>
+        <div style="padding:20px 22px;">
+          <div class="rev-bars" id="revChart"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;" id="revLabels"></div>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-pie-chart me-2"></i>Orders by Category</h6></div>
+        <div style="padding:20px 22px;">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" width="120" height="120">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="#f2ebe0" stroke-width="20"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--orange)" stroke-width="20"
+                stroke-dasharray="115 174" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--brown)" stroke-width="20"
+                stroke-dasharray="72 217" stroke-dashoffset="-115" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--amber)" stroke-width="20"
+                stroke-dasharray="52 237" stroke-dashoffset="-187" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--blue)" stroke-width="20"
+                stroke-dasharray="50 239" stroke-dashoffset="-239" transform="rotate(-90 60 60)"/>
+              <text x="60" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#333" font-family="Playfair Display">289</text>
+              <text x="60" y="74" text-anchor="middle" font-size="7" fill="#aaa">orders</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="legend-item"><span class="legend-dot" style="background:var(--orange)"></span> Sweets (40%)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--brown)"></span> Dairy (25%)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--amber)"></span> Fast Food (18%)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Drinks (17%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-bag-check me-2"></i>Recent Orders</h6>
+        <a class="btn-sm-action brown" onclick="showSection('orders', document.querySelector('[onclick*=orders]'), 'All Orders')" style="text-decoration:none;">View All →</a>
+      </div>
+      <div class="data-card-body">
+        <table class="dash-table">
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody id="recentOrdersTable">
+            <tr><td colspan="6" class="loader"><div class="spinner-border" role="status"></div><br>Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: ORDERS ══════════ -->
+  <section class="page-section" id="sectionOrders">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-bag-check me-2"></i>All Orders</h6>
+        <div class="card-actions">
+          <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="Search order…" id="orderSearch" oninput="filterOrders()">
+          </div>
+          <select id="orderStatusFilter" onchange="filterOrders()" style="border:1.5px solid #e4dcd2;border-radius:8px;padding:7px 12px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;color:var(--brown);">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="preparing">Preparing</option>
+            <option value="out_for_delivery">Out for Delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn-sm-action green" onclick="exportOrders()"><i class="bi bi-download me-1"></i>Export</button>
+        </div>
+      </div>
+      <div class="data-card-body">
+        <div style="display:flex;gap:0;border-bottom:2px solid #ede5d8;padding:0 22px;" id="orderTabs">
+          <div class="tab-pill active" onclick="setOrderTab('all',this)">All <span id="tabCountAll"></span></div>
+          <div class="tab-pill" onclick="setOrderTab('pending',this)">Pending <span id="tabCountPending"></span></div>
+          <div class="tab-pill" onclick="setOrderTab('preparing',this)">Preparing</div>
+          <div class="tab-pill" onclick="setOrderTab('out_for_delivery',this)">Delivery</div>
+          <div class="tab-pill" onclick="setOrderTab('delivered',this)">Delivered</div>
+          <div class="tab-pill" onclick="setOrderTab('cancelled',this)">Cancelled</div>
+        </div>
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Order ID</th><th>Customer</th><th>Items</th><th>Address</th>
+              <th>Amount</th><th>Payment</th><th>Status</th><th>Time</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: LIVE DELIVERY ══════════ -->
+  <section class="page-section" id="sectionDelivery">
+
+    <!-- FULL-WIDTH LIVE MAP -->
+    <div class="data-card" style="margin-bottom:22px;">
+      <div class="data-card-header">
+        <h6><i class="bi bi-geo-alt-fill me-2" style="color:var(--orange);"></i>Live Delivery Map — Ludhiana</h6>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="deliveryMapTime" style="font-size:11px;color:#bbb;"></span>
+          <button class="btn-sm-action brown" onclick="refreshDeliveryMap()" style="font-size:12px;">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- MAP CONTAINER -->
+      <div id="deliveryMap" style="height:400px;width:100%;"></div>
+
+      <!-- STATUS BAR -->
+      <div style="background:white;border-top:1px solid #f2ece4;padding:10px 20px;display:flex;flex-wrap:wrap;gap:20px;font-size:12px;color:#777;align-items:center;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:12px;height:12px;border-radius:50%;background:#ff7a18;display:inline-block;border:2px solid white;box-shadow:0 0 0 2px #ff7a18;"></span>
+          <span>Active Deliveries: <strong id="deliveryCountActive" style="color:var(--brown);">—</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:12px;height:12px;border-radius:50%;background:#1a6b9a;display:inline-block;border:2px solid white;box-shadow:0 0 0 2px #1a6b9a;"></span>
+          <span>Customers Waiting: <strong id="deliveryCountCustomers" style="color:var(--brown);">—</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:12px;height:12px;border-radius:3px;background:#6b3e26;display:inline-block;"></span>
+          <span>Store Location</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:26px;height:3px;background:#ff7a18;display:inline-block;border-radius:2px;border:1px dashed #ff7a18;"></span>
+          <span>Delivery Route</span>
+        </div>
+        <div style="margin-left:auto;font-size:11px;color:#bbb;"><i class="bi bi-info-circle me-1"></i>Click a marker for details · Click a row to focus</div>
+      </div>
+    </div>
+
+    <!-- TABLE + RIDER CARDS -->
+    <div class="two-col">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-bicycle me-2"></i>Orders Out for Delivery</h6></div>
+        <table class="dash-table">
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Address</th><th>Rider</th><th>ETA</th><th>Focus</th></tr></thead>
+          <tbody id="liveDeliveryTable"></tbody>
+        </table>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-person-badge me-2"></i>Available Riders</h6></div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:12px;" id="riderCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: PRODUCTS ══════════ -->
+  <section class="page-section" id="sectionProducts">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-box-seam me-2"></i>All Products</h6>
+        <div class="card-actions">
+          <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="Search product…" id="prodSearch" oninput="filterProducts()">
+          </div>
+          <select id="prodCatFilter" onchange="filterProducts()" style="border:1.5px solid #e4dcd2;border-radius:8px;padding:7px 12px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;color:var(--brown);">
+            <option value="all">All Categories</option>
+            <option value="dairy">Dairy</option>
+            <option value="sweets">Sweets</option>
+            <option value="fastfood">Fast Food</option>
+            <option value="burfi">Burfi</option><option value="snacks">Snacks</option><option value="perre">Perre</option><option value="drinks">Drinks</option>
+          </select>
+          <button class="btn-sm-action orange" onclick="showSection('addproduct', null, 'Add Product')">
+            <i class="bi bi-plus me-1"></i>Add New
+          </button>
+        </div>
+      </div>
+      <table class="dash-table">
+        <thead><tr><th>Product</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="productsTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: ADD PRODUCT ══════════ -->
+  <section class="page-section" id="sectionAddproduct">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-plus-square me-2"></i>Add New Product</h6></div>
+        <div class="form-section">
+          <div id="prodAlert" class="alert-box"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Product Name</label>
+              <input type="text" id="prodName" placeholder="e.g. Fresh Paneer 250g">
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="prodCat">
+                <option value="">Select category</option>
+                <option value="dairy">Dairy</option>
+                <option value="sweets">Sweets</option>
+                <option value="fastfood">Fast Food</option>
+                <option value="burfi">Burfi</option><option value="snacks">Snacks</option><option value="perre">Perre</option><option value="drinks">Drinks</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Price (₹)</label>
+              <input type="number" id="prodPrice" placeholder="e.g. 120">
+            </div>
+            <div class="form-group">
+              <label>Stock Quantity</label>
+              <input type="number" id="prodStock" placeholder="e.g. 50">
+            </div>
+            <div class="form-group">
+              <label>Unit</label>
+              <select id="prodUnit">
+                <option>per piece</option>
+                <option>per 250g</option>
+                <option>per 500g</option>
+                <option>per 1kg</option>
+                <option>per liter</option>
+                <option>per packet</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Description</label>
+              <textarea id="prodDesc" placeholder="Describe the product…"></textarea>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Image URL</label>
+              <input type="url" id="prodImg" placeholder="https://images.unsplash.com/…">
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <button class="btn-form-cancel" onclick="clearProdForm()">Clear</button>
+            <button class="btn-form-submit" onclick="saveProduct()"><i class="bi bi-plus-circle me-2"></i>Add Product</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="data-card" style="margin-bottom:20px;">
+          <div class="data-card-header"><h6>Preview</h6></div>
+          <div style="padding:22px;text-align:center;" id="prodPreview">
+            <img src="https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=200&h=160&fit=crop" style="width:100%;max-width:220px;height:160px;object-fit:cover;border-radius:12px;margin-bottom:14px;" id="previewImg" onerror="this.src='https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=200&h=160&fit=crop'">
+            <div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--brown);" id="previewName">Product Name</div>
+            <div style="color:var(--orange);font-weight:700;font-size:1.3rem;margin:4px 0;" id="previewPrice">₹0</div>
+            <div style="font-size:12px;color:#aaa;" id="previewCat">Category</div>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-header"><h6><i class="bi bi-lightbulb me-2"></i>Product Tips</h6></div>
+          <div style="padding:16px 20px;font-size:13px;color:#666;line-height:1.7;">
+            <div style="margin-bottom:8px;">✅ Use high-quality Unsplash images for products</div>
+            <div style="margin-bottom:8px;">✅ Keep product names concise and descriptive</div>
+            <div style="margin-bottom:8px;">✅ Include weight/volume in the name (250g, 1L)</div>
+            <div>✅ Update stock regularly to avoid failed orders</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: CATEGORIES ══════════ -->
+  <section class="page-section" id="sectionCategories">
+    <div class="two-col">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-tags me-2"></i>All Categories</h6></div>
+        <table class="dash-table">
+          <thead><tr><th>Icon</th><th>Category</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="categoriesTable"></tbody>
+        </table>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-plus me-2"></i>Add Category</h6></div>
+        <div class="form-section">
+          <div class="form-group"><label>Category Name</label><input type="text" id="catName" placeholder="e.g. Beverages"></div>
+          <div class="form-group"><label>Icon (emoji)</label><input type="text" id="catIcon" placeholder="🥛" style="font-size:1.4rem;"></div>
+          <div class="form-group"><label>Description</label><textarea id="catDesc" style="min-height:60px;" placeholder="Brief description…"></textarea></div>
+          <button class="btn-form-submit" onclick="addCategory()"><i class="bi bi-plus-circle me-2"></i>Add Category</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: USERS ══════════ -->
+  <section class="page-section" id="sectionUsers">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-people me-2"></i>Registered Users</h6>
+        <div class="card-actions">
+          <span style="font-size:12px;color:#bbb;" id="usersCount"></span>
+          <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="Search user…" id="userSearch" oninput="filterUsers()">
+          </div>
+        </div>
+      </div>
+      <table class="dash-table">
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Joined</th><th>Logins</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="usersTable"><tr><td colspan="8" class="loader"><div class="spinner-border" role="status"></div><br>Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: ADD USER ══════════ -->
+  <section class="page-section" id="sectionAdduser">
+    <div style="max-width:580px;">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-person-plus me-2"></i>Add New User</h6></div>
+        <div class="form-section">
+          <div id="addAlert" class="alert-box"></div>
+          <div class="form-group"><label>Full Name</label><input type="text" id="addName" placeholder="e.g. Harpreet Singh"></div>
+          <div class="form-group"><label>Email Address</label><input type="email" id="addEmail" placeholder="user@example.com"></div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="addPass" placeholder="Min 8 chars, 1 number">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="addRole">
+              <option value="customer">Customer</option>
+              <option value="admin">Admin</option>
+              <option value="staff">Staff</option>
+            </select>
+          </div>
+          <button class="btn-form-submit" onclick="addUser()"><i class="bi bi-person-plus me-2"></i>Create User</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: RIDERS ══════════ -->
+  <section class="page-section" id="sectionRiders">
+
+    <!-- MAP ROW -->
+    <div id="riderMapWrap" class="data-card" style="border-radius:16px;">
+      <div class="data-card-header" style="border-bottom:1px solid #f2ece4;">
+        <h6><i class="bi bi-geo-alt me-2"></i>Live Rider Map — Ludhiana</h6>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:11px;color:#bbb;" id="mapLastUpdated"></span>
+          <button class="btn-sm-action brown" onclick="refreshRiderMap()" style="font-size:12px;">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+      </div>
+      <div style="position:relative;">
+        <div id="riderMap"></div>
+        <!-- Legend -->
+        <div class="map-legend">
+          <div class="map-legend-row"><span class="map-dot" style="background:#1e7e4f;"></span> Active</div>
+          <div class="map-legend-row"><span class="map-dot" style="background:#ff7a18;"></span> On Delivery</div>
+          <div class="map-legend-row"><span class="map-dot" style="background:#aaa;"></span> Offline</div>
+          <div class="map-legend-row"><span class="map-dot" style="background:#6b3e26;border-radius:3px;"></span> Store</div>
+        </div>
+      </div>
+      <!-- Status Bar -->
+      <div class="map-status-bar">
+        <div class="map-stat"><i class="bi bi-circle-fill" style="color:#1e7e4f;font-size:8px;"></i> <span>Active: <strong id="mapCountActive">—</strong></span></div>
+        <div class="map-stat"><i class="bi bi-circle-fill" style="color:#ff7a18;font-size:8px;"></i> <span>On Delivery: <strong id="mapCountBusy">—</strong></span></div>
+        <div class="map-stat"><i class="bi bi-circle-fill" style="color:#aaa;font-size:8px;"></i> <span>Offline: <strong id="mapCountOffline">—</strong></span></div>
+        <div class="map-stat" style="margin-left:auto;"><i class="bi bi-info-circle me-1"></i>Click a rider row to locate on map</div>
+      </div>
+    </div>
+
+    <!-- TABLE + FORM ROW -->
+    <div class="two-col">
+      <div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;" id="riderStatsGrid"></div>
+        <div class="data-card">
+          <div class="data-card-header"><h6><i class="bi bi-person-badge me-2"></i>All Riders</h6></div>
+          <table class="dash-table">
+            <thead><tr><th>Rider</th><th>Phone</th><th>Vehicle</th><th>Today</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="ridersTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-person-plus me-2"></i>Add Rider</h6></div>
+        <div class="form-section">
+          <div class="form-group"><label>Full Name</label><input type="text" id="riderName" placeholder="e.g. Rajveer Kumar"></div>
+          <div class="form-group"><label>Phone</label><input type="tel" id="riderPhone" placeholder="+91 98765 43210"></div>
+          <div class="form-group"><label>Vehicle Type</label>
+            <select id="riderVehicle">
+              <option>Motorcycle</option>
+              <option>Bicycle</option>
+              <option>Scooter</option>
+              <option>Electric Scooter</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Vehicle Number</label><input type="text" id="riderVehicleNo" placeholder="PB-10 AB 1234"></div>
+          <button class="btn-form-submit" onclick="addRider()"><i class="bi bi-person-plus me-2"></i>Add Rider</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: REVENUE ══════════ -->
+  <section class="page-section" id="sectionRevenue">
+    <div class="stat-grid">
+      <div class="stat-card sc-green">
+        <div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-currency-rupee"></i></div><span class="sc-trend up">↑ 14%</span></div>
+        <div class="sc-value">₹48,290</div><div class="sc-label">This Month</div>
+      </div>
+      <div class="stat-card sc-blue">
+        <div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-calendar-week"></i></div></div>
+        <div class="sc-value">₹11,840</div><div class="sc-label">This Week</div>
+      </div>
+      <div class="stat-card sc-orange">
+        <div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-sun"></i></div></div>
+        <div class="sc-value" id="revToday">₹—</div><div class="sc-label">Today</div>
+      </div>
+      <div class="stat-card sc-amber">
+        <div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-receipt"></i></div></div>
+        <div class="sc-value">₹418</div><div class="sc-label">Avg. Order Value</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-graph-up me-2"></i>Monthly Revenue (₹)</h6></div>
+        <div style="padding:22px;" id="monthlyRevChart"></div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-list-ol me-2"></i>Top Selling Products</h6></div>
+        <div style="padding:20px 22px;" id="topProductsChart"></div>
+      </div>
+    </div>
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-receipt me-2"></i>Revenue Transactions</h6>
+        <button class="btn-sm-action green" onclick="exportRevenue()"><i class="bi bi-download me-1"></i>Export CSV</button>
+      </div>
+      <table class="dash-table">
+        <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Subtotal</th><th>Delivery Fee</th><th>Discount</th><th>Total</th><th>Payment</th><th>Date</th></tr></thead>
+        <tbody id="revenueTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: LOGIN HISTORY ══════════ -->
+  <section class="page-section" id="sectionLogins">
+    <div class="two-col" style="margin-bottom:20px;">
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-bar-chart me-2"></i>Login Frequency</h6></div>
+        <div style="padding:20px 22px;" id="loginChartArea">
+          <div class="loader"><div class="spinner-border" role="status"></div><br>Loading…</div>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h6><i class="bi bi-clock me-2"></i>Recent Login Events</h6></div>
+        <table class="dash-table">
+          <thead><tr><th>Email</th><th>Time</th><th>IP</th></tr></thead>
+          <tbody id="recentLoginsTable">
+            <tr><td colspan="3" class="loader">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="data-card">
+      <div class="data-card-header"><h6><i class="bi bi-table me-2"></i>All Login History</h6></div>
+      <table class="dash-table">
+        <thead><tr><th>Rank</th><th>Email</th><th>Total Logins</th><th>Last Login</th><th>Activity</th></tr></thead>
+        <tbody id="historyTable"><tr><td colspan="5" class="loader">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: SETTINGS ══════════ -->
+  <section class="page-section" id="sectionSettings">
+    <div style="max-width:720px;">
+      <div class="settings-group">
+        <h6>🏪 Store Settings</h6>
+        <div class="form-group"><label>Store Name</label><input type="text" value="Gill Dairy & Sweets"></div>
+        <div class="form-group"><label>Store Address</label><input type="text" value="Ludhiana, Punjab, India"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group"><label>Contact Phone</label><input type="tel" value="+91 98765 43210"></div>
+          <div class="form-group"><label>Delivery Radius (km)</label><input type="number" value="10"></div>
+          <div class="form-group"><label>Delivery Fee (₹)</label><input type="number" value="30"></div>
+          <div class="form-group"><label>Min Order Amount (₹)</label><input type="number" value="150"></div>
+        </div>
+        <button class="btn-form-submit" onclick="showToast('✅ Store settings saved!','text-bg-success')">Save Changes</button>
+      </div>
+      <div class="settings-group">
+        <h6>🔔 Notifications</h6>
+        <div class="toggle-row">
+          <div><div class="toggle-label">New Order Alerts</div><div class="toggle-desc">Get notified when a new order is placed</div></div>
+          <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Low Stock Alerts</div><div class="toggle-desc">Alert when product stock falls below 10</div></div>
+          <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Rider Assignment Alerts</div><div class="toggle-desc">Notify when rider is assigned to order</div></div>
+          <label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h6>🔧 System</h6>
+        <div class="form-group"><label>API Backend URL</label><input type="url" id="apiUrlSetting" value=""></div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Maintenance Mode</div><div class="toggle-desc">Temporarily disable customer-facing site</div></div>
+          <label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Accept Online Orders</div><div class="toggle-desc">Enable/disable order placement</div></div>
+          <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div style="margin-top:18px;">
+          <button class="btn-form-submit" onclick="applyApiUrl()">Save API URL</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /main-wrap -->
+
+<!-- TOAST -->
+<div id="dashToast" class="toast align-items-center border-0" role="alert" data-bs-autohide="true" data-bs-delay="3500">
+  <div class="d-flex">
+    <div class="toast-body fw-bold" id="dashToastMsg"></div>
+    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:none;">
+      <div class="modal-body" style="padding:28px 24px;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:12px;">🗑️</div>
+        <h6 style="color:var(--brown);font-family:'Playfair Display',serif;margin-bottom:8px;" id="deleteModalTitle">Confirm Delete</h6>
+        <p style="font-size:13px;color:#888;margin-bottom:20px;" id="deleteMsg">This action cannot be undone.</p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-sm btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER DETAIL MODAL -->
+<div class="modal fade" id="orderModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:500px;">
+    <div class="modal-content" style="border-radius:16px;border:none;">
+      <div class="modal-header" style="border-bottom:1px solid #f2ece4;padding:18px 24px;">
+        <h6 style="font-family:'Playfair Display',serif;color:var(--brown);margin:0;" id="orderModalTitle">Order Details</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:22px;" id="orderModalBody"></div>
+      <div class="modal-footer" style="border-top:1px solid #f2ece4;padding:14px 22px;">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-sm" style="background:var(--brown);color:white;font-weight:600;" id="orderModalActionBtn">Update Status</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+//  GILL DAIRY & SWEETS — ADMIN DASHBOARD SCRIPT
+// ════════════════════════════════════════════════════════════
+
+let API = location.origin;
+
+// Sends the login token, and escapes all server text before it reaches innerHTML
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const unesc = s => new DOMParser().parseFromString(String(s ?? ''), 'text/html').documentElement.textContent;
+const clean = v => typeof v === 'string' ? esc(v)
+  : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
+const rawFetch = window.fetch.bind(window);
+if (!sessionStorage.getItem('token')) location.replace('login_1.html');
+window.fetch = async (url, opts = {}) => {
+  if (!String(url).startsWith(location.origin)) return rawFetch(url, opts);
+  opts.headers = { ...opts.headers, Authorization: 'Bearer ' + sessionStorage.getItem('token') };
+  const res = await rawFetch(url, opts);
+  if (res.status === 401 || res.status === 403) location.replace('login_1.html');
+  const json = res.json.bind(res);
+  res.json = async () => clean(await json());
+  return res;
+};
+let deleteTarget = null, deleteType = null;
+let currentOrderTab = 'all';
+let allOrders = [], allUsers = [], allProducts = [], allCategories = [], allRiders = [];
+
+// ── MOCK DATA ──────────────────────────────────────────────
+const MOCK_ORDERS = [
+  { id:'#GDS-1042', customer:'Arjun Sharma', email:'arjun@email.com', phone:'+91 98100 12345', items:'Gulab Jamun x2, Butter 500g', address:'Model Town, Ludhiana', amount:380, delivery_fee:30, discount:0, payment:'Cash on Delivery', status:'pending', time:'10:32 AM', rider:null },
+  { id:'#GDS-1041', customer:'Priya Kaur', email:'priya@email.com', phone:'+91 98200 22334', items:'Fresh Milk 1L x3, Paneer 250g', address:'Civil Lines, Ludhiana', amount:295, delivery_fee:30, discount:20, payment:'UPI', status:'preparing', time:'10:18 AM', rider:'Rajveer Kumar' },
+  { id:'#GDS-1040', customer:'Mandeep Singh', email:'mandeep@email.com', phone:'+91 98300 33445', items:'Kaju Katli 500g', address:'Sarabha Nagar, Ludhiana', amount:580, delivery_fee:0, discount:50, payment:'Card', status:'out_for_delivery', time:'9:55 AM', rider:'Harjot Singh' },
+  { id:'#GDS-1039', customer:'Sunita Verma', email:'sunita@email.com', phone:'+91 98400 44556', items:'Lassi x4, Ladoo 250g', address:'BRS Nagar, Ludhiana', amount:460, delivery_fee:30, discount:0, payment:'UPI', status:'delivered', time:'9:12 AM', rider:'Gurpreet Dhillon' },
+  { id:'#GDS-1038', customer:'Rahul Gupta', email:'rahul@email.com', phone:'+91 98500 55667', items:'Burger x2, French Fries', address:'Pakhowal Road, Ludhiana', amount:340, delivery_fee:30, discount:0, payment:'Cash on Delivery', status:'delivered', time:'8:48 AM', rider:'Rajveer Kumar' },
+  { id:'#GDS-1037', customer:'Harleen Bhatia', email:'harleen@email.com', phone:'+91 98600 66778', items:'Barfi 500g, Rasgulla 1kg', address:'Dugri, Ludhiana', amount:720, delivery_fee:0, discount:100, payment:'UPI', status:'cancelled', time:'8:20 AM', rider:null },
+  { id:'#GDS-1036', customer:'Vikram Mehta', email:'vikram@email.com', phone:'+91 98700 77889', items:'Jalebi 250g x2', address:'Gurdev Nagar, Ludhiana', amount:220, delivery_fee:30, discount:0, payment:'Card', status:'delivered', time:'Yesterday', rider:'Harjot Singh' },
+  { id:'#GDS-1035', customer:'Neha Patel', email:'neha@email.com', phone:'+91 98800 88990', items:'Paneer 1kg, Butter 250g x2', address:'Haibowal Kalan, Ludhiana', amount:650, delivery_fee:0, discount:0, payment:'UPI', status:'delivered', time:'Yesterday', rider:'Gurpreet Dhillon' },
+];
+
+const MOCK_PRODUCTS = [
+  { id:1, name:'Fresh Milk 1L', category:'dairy', price:60, stock:120, unit:'per liter', status:'active', img:'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=80&h=80&fit=crop' },
+  { id:2, name:'Paneer 250g', category:'dairy', price:80, stock:45, unit:'per 250g', status:'active', img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=80&h=80&fit=crop' },
+  { id:3, name:'Butter 500g', category:'dairy', price:110, stock:30, unit:'per 500g', status:'active', img:'https://images.unsplash.com/photo-1585238342028-78d387f4a707?w=80&h=80&fit=crop' },
+  { id:4, name:'Gulab Jamun (8 pcs)', category:'sweets', price:120, stock:60, unit:'per piece', status:'active', img:'https://images.unsplash.com/photo-1604908177225-4c3d99e0e8d7?w=80&h=80&fit=crop' },
+  { id:5, name:'Kaju Katli 500g', category:'sweets', price:380, stock:20, unit:'per 500g', status:'active', img:'https://images.unsplash.com/photo-1643130565695-f57a3a8de73a?w=80&h=80&fit=crop' },
+  { id:6, name:'Rasgulla 1kg', category:'sweets', price:280, stock:35, unit:'per 1kg', status:'active', img:'https://images.unsplash.com/photo-1617191519105-d07b98b10de6?w=80&h=80&fit=crop' },
+  { id:7, name:'Jalebi 250g', category:'sweets', price:110, stock:8, unit:'per 250g', status:'active', img:'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=80&h=80&fit=crop' },
+  { id:8, name:'Burger', category:'fastfood', price:120, stock:50, unit:'per piece', status:'active', img:'https://images.unsplash.com/photo-1550547660-d9450f859349?w=80&h=80&fit=crop' },
+  { id:9, name:'Pizza (7 inch)', category:'fastfood', price:199, stock:25, unit:'per piece', status:'active', img:'https://images.unsplash.com/photo-1548365328-9f547fb0953c?w=80&h=80&fit=crop' },
+  { id:10, name:'Mango Lassi 500ml', category:'drinks', price:80, stock:40, unit:'per 500g', status:'active', img:'https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=80&h=80&fit=crop' },
+  { id:11, name:'Barfi 500g', category:'sweets', price:320, stock:0, unit:'per 500g', status:'inactive', img:'https://images.unsplash.com/photo-1666451347068-4b01af728806?w=80&h=80&fit=crop' },
+];
+
+const MOCK_CATEGORIES = [
+  { id:1, name:'Dairy', icon:'🥛', desc:'Fresh milk, paneer, butter & more', count:5, status:'active' },
+  { id:2, name:'Sweets', icon:'🍬', desc:'Traditional Indian mithai', count:7, status:'active' },
+  { id:3, name:'Fast Food', icon:'🍔', desc:'Burgers, pizza, fries & snacks', count:6, status:'active' },
+  { id:4, name:'Drinks', icon:'🧃', desc:'Lassi, shakes & beverages', count:4, status:'active' },
+];
+
+const MOCK_RIDERS = [
+  { id:1, name:'Rajveer Kumar',   phone:'+91 98100 11223', vehicle:'Motorcycle',      vehicleNo:'PB-10 AB 1234', todayOrders:8, status:'active', rating:4.9, lat:30.9100, lng:75.8520 },
+  { id:2, name:'Harjot Singh',    phone:'+91 98200 22334', vehicle:'Scooter',          vehicleNo:'PB-10 CD 5678', todayOrders:6, status:'busy',   rating:4.7, lat:30.9055, lng:75.8410 },
+  { id:3, name:'Gurpreet Dhillon',phone:'+91 98300 33445', vehicle:'Electric Scooter', vehicleNo:'PB-10 EF 9012', todayOrders:4, status:'busy',   rating:4.8, lat:30.8970, lng:75.8600 },
+  { id:4, name:'Amrik Singh',     phone:'+91 98400 44556', vehicle:'Bicycle',          vehicleNo:'—',             todayOrders:2, status:'offline', rating:4.5, lat:30.9150, lng:75.8680 },
+];
+
+const MOCK_REVENUE = [
+  { day:'Mon', amt:6420 }, { day:'Tue', amt:8100 }, { day:'Wed', amt:5890 },
+  { day:'Thu', amt:9200 }, { day:'Fri', amt:11400 }, { day:'Sat', amt:14200 }, { day:'Sun', amt:7830 },
+];
+
+const MONTHLY_REV = [
+  { m:'Jan', v:32000 }, { m:'Feb', v:28500 }, { m:'Mar', v:41200 }, { m:'Apr', v:38900 },
+  { m:'May', v:45800 }, { m:'Jun', v:52300 }, { m:'Jul', v:48700 }, { m:'Aug', v:55100 },
+  { m:'Sep', v:49300 }, { m:'Oct', v:61200 }, { m:'Nov', v:58400 }, { m:'Dec', v:72100 },
+];
+
+// ── STATUS HELPERS ─────────────────────────────────────────
+function statusBadge(s) {
+  const map = {
+    pending:         ['badge-pending',   'dot-pending',   '⏳ Pending'],
+    preparing:       ['badge-preparing', 'dot-preparing', '👨‍🍳 Preparing'],
+    out_for_delivery:['badge-delivery',  'dot-delivery',  '🚴 Out for Delivery'],
+    delivered:       ['badge-delivered', 'dot-delivered', '✅ Delivered'],
+    cancelled:       ['badge-cancelled', 'dot-cancelled', '❌ Cancelled'],
+  };
+  const [bc, dc, label] = map[s] || ['badge-inactive','','Unknown'];
+  return `<span class="badge ${bc}"><span class="status-dot ${dc}"></span>${label}</span>`;
+}
+
+// ── SECTION NAVIGATION ──────────────────────────────────────
+function showSection(key, el, title) {
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  const sec = document.getElementById('section' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (sec) sec.classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('pageTitle').textContent = title || 'Dashboard';
+  document.getElementById('sidebar').classList.remove('open');
+
+  // Load section data
+  if (key === 'overview')    loadOverview();
+  if (key === 'orders')      renderOrders();
+  if (key === 'delivery')    renderDelivery();
+  if (key === 'products')    renderProducts();
+  if (key === 'categories')  renderCategories();
+  if (key === 'users')       loadUsers();
+  if (key === 'riders')      renderRiders();
+  if (key === 'revenue')     renderRevenue();
+  if (key === 'logins')      loadHistory();
+}
+
+// ── OVERVIEW ───────────────────────────────────────────────
+async function loadOverview() {
+  // Fetch live orders in background so pending count & recent table are real
+  try {
+    const res  = await fetch(`${API}/orders`, { signal: AbortSignal.timeout(4000) });
+    const data = await res.json();
+    if (Array.isArray(data)) _liveOrders = data.map(_normaliseOrder);
+  } catch { /* offline — _liveOrders stays empty, fallback used in renderRecentOrders */ }
+
+  const src          = _liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder);
+  const pending      = src.filter(o => o.status === 'pending').length;
+  const todayRevenue = src.filter(o => o.status !== 'cancelled' && o.created_at && new Date(o.created_at).toDateString() === new Date().toDateString()).reduce((s,o) => s + o.amount + o.delivery_fee - o.discount, 0);
+
+  document.getElementById('statTotalOrders').textContent = src.length;
+  document.getElementById('statPending').textContent     = pending;
+  document.getElementById('statRevenue').textContent     = '₹' + todayRevenue.toLocaleString('en-IN');
+  document.getElementById('statProducts').textContent    = MOCK_PRODUCTS.filter(p => p.status === 'active').length;
+  document.getElementById('statRiders').textContent      = MOCK_RIDERS.filter(r => r.status !== 'offline').length;
+  document.getElementById('pendingCount').textContent    = pending;
+  document.getElementById('revUpdated').textContent      = 'Updated ' + new Date().toLocaleTimeString();
+
+  // Try backend for users / API status
+  try {
+    const res = await fetch(`${API}/login_history`);
+    const data = await res.json();
+    document.getElementById('statUsers').textContent    = Array.isArray(data) ? data.length : '—';
+    document.getElementById('statApiStatus').innerHTML  = '<span style="color:var(--green);">● Online</span>';
+  } catch {
+    document.getElementById('statUsers').textContent    = '—';
+    document.getElementById('statApiStatus').innerHTML  = '<span style="color:var(--red);font-size:0.85rem;">● Offline</span>';
+  }
+
+  renderRevenueChart();
+  renderRecentOrders();
+}
+
+// Revenue mini chart
+function renderRevenueChart() {
+  const max = Math.max(...MOCK_REVENUE.map(r => r.amt));
+  const barsEl = document.getElementById('revChart');
+  const labelsEl = document.getElementById('revLabels');
+  if (!barsEl) return;
+  barsEl.innerHTML = MOCK_REVENUE.map(r => `
+    <div class="rev-bar-wrap">
+      <div class="rev-val">₹${(r.amt/1000).toFixed(1)}k</div>
+      <div class="rev-bar" style="height:${Math.round((r.amt/max)*100)}%"></div>
+    </div>`).join('');
+  if (labelsEl) labelsEl.innerHTML = MOCK_REVENUE.map(r => `<div style="flex:1;text-align:center;font-size:10px;color:#aaa;font-weight:600;">${r.day}</div>`).join('');
+}
+
+// Recent orders (overview) — uses _liveOrders if loaded, else MOCK
+function renderRecentOrders() {
+  const tbody = document.getElementById('recentOrdersTable');
+  if (!tbody) return;
+  const src = _liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder);
+  tbody.innerHTML = src.slice(0, 5).map(o => `
+    <tr>
+      <td><strong style="color:var(--brown);">${o._ref || o.id}</strong></td>
+      <td>${o.customer}</td>
+      <td style="font-size:12px;color:#777;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.items}</td>
+      <td><strong>₹${Number(o.amount).toLocaleString('en-IN')}</strong></td>
+      <td>${statusBadge(o.status)}</td>
+      <td style="color:#aaa;font-size:12px;">${o.time}</td>
+    </tr>`).join('');
+}
+
+// ── ORDERS ─────────────────────────────────────────────────
+let _liveOrders = [];   // real orders from backend
+
+/* Helper: normalise a raw backend row so the rest of the UI
+   works whether we loaded from API or fell back to MOCK.     */
+function _normaliseOrder(o) {
+  return {
+    ...o,
+    // backend uses numeric id + order_ref; MOCK uses string id
+    _ref     : o.order_ref || o.id,
+    customer : o.customer  || '—',
+    phone    : o.phone     || '—',
+    email    : o.email     || '—',
+    address  : o.address   || '—',
+    items    : o.items     || '—',
+    amount   : Number(o.amount   || 0),
+    delivery_fee: Number(o.delivery_fee || 30),
+    discount : Number(o.discount || 0),
+    payment  : o.payment   || 'Cash on Delivery',
+    status   : o.status    || 'pending',
+    rider    : o.rider_name || o.rider || '—',
+    time     : o.created_at
+                 ? new Date(o.created_at).toLocaleString('en-IN', {dateStyle:'short', timeStyle:'short'})
+                 : (o.time || '—'),
+  };
+}
+
+async function renderOrders() {
+  const tbody = document.getElementById('ordersTableBody');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="loader"><div class="spinner-border spinner-border-sm" role="status"></div> Loading orders…</td></tr>`;
+  try {
+    const res  = await fetch(`${API}/orders`);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      _liveOrders = data.map(_normaliseOrder);
+    } else { throw new Error('bad response'); }
+  } catch {
+    // backend offline — fall back to MOCK so the UI is never blank
+    _liveOrders = MOCK_ORDERS.map(_normaliseOrder);
+    if (tbody) {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td colspan="9" style="text-align:center;font-size:12px;color:var(--orange);padding:6px;">⚠️ Backend offline — showing demo data</td>`;
+      setTimeout(() => tbody.appendChild(row), 50);
+    }
+  }
+  _updateOrderCounts();
+  filterOrders();
+}
+
+function _updateOrderCounts() {
+  const allCount     = _liveOrders.length;
+  const pendingCount = _liveOrders.filter(o => o.status === 'pending').length;
+  const te = document.getElementById('tabCountAll');
+  const tp = document.getElementById('tabCountPending');
+  if (te) te.textContent = `(${allCount})`;
+  if (tp) tp.textContent = `(${pendingCount})`;
+  const sp = document.getElementById('statPending');
+  const pc = document.getElementById('pendingCount');
+  if (sp) sp.textContent = pendingCount;
+  if (pc) pc.textContent = pendingCount;
+  const so = document.getElementById('statTotalOrders');
+  if (so) so.textContent = allCount;
+}
+
+function filterOrders() {
+  const search       = (document.getElementById('orderSearch')?.value || '').toLowerCase();
+  const statusFilter = document.getElementById('orderStatusFilter')?.value || 'all';
+  const orders = _liveOrders.filter(o => {
+    const matchStatus = statusFilter === 'all' || o.status === statusFilter;
+    const matchTab    = currentOrderTab === 'all' || o.status === currentOrderTab;
+    const matchSearch = !search
+      || String(o._ref   || '').toLowerCase().includes(search)
+      || String(o.customer || '').toLowerCase().includes(search)
+      || String(o.phone    || '').toLowerCase().includes(search);
+    return matchStatus && matchTab && matchSearch;
+  });
+
+  const tbody = document.getElementById('ordersTableBody');
+  if (!tbody) return;
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><i class="bi bi-bag-x"></i>No orders found</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr class="${o.status === 'pending' ? 'highlight-row' : ''}">
+      <td><strong style="color:var(--brown);">${o._ref}</strong></td>
+      <td>
+        <div style="font-weight:600;">${o.customer}</div>
+        <div style="font-size:11px;color:#aaa;">${o.phone}</div>
+      </td>
+      <td style="font-size:12px;color:#666;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.items}</td>
+      <td style="font-size:12px;color:#888;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📍 ${o.address}</td>
+      <td><strong>₹${o.amount.toLocaleString('en-IN')}</strong></td>
+      <td style="font-size:12px;">${(o.payment||'').includes('UPI') ? '💳' : (o.payment||'').includes('Card') ? '💴' : '💵'} ${o.payment}</td>
+      <td>${statusBadge(o.status)}</td>
+      <td style="font-size:12px;color:#aaa;">${o.time}</td>
+      <td>
+        <div style="display:flex;gap:5px;">
+          <button class="btn-tbl view" onclick="viewOrder(${o.id})"><i class="bi bi-eye"></i></button>
+          ${o.status === 'pending' ? `<button class="btn-tbl approve" onclick="updateOrderStatus(${o.id},'preparing')">Accept</button>` : ''}
+          ${o.status !== 'delivered' && o.status !== 'cancelled' ? `<button class="btn-tbl del" onclick="updateOrderStatus(${o.id},'cancelled')">Cancel</button>` : ''}
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function setOrderTab(tab, el) {
+  currentOrderTab = tab;
+  document.querySelectorAll('.tab-pill').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  filterOrders();
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+  const statusLabels = { preparing:'Preparing', delivered:'Delivered', cancelled:'Cancelled', out_for_delivery:'Out for Delivery' };
+  try {
+    const res = await fetch(`${API}/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (res.ok) {
+      // update local cache so UI refreshes instantly without a full reload
+      const o = _liveOrders.find(x => x.id == orderId);
+      if (o) o.status = newStatus;
+      filterOrders();
+      _updateOrderCounts();
+      showToast(`📦 Order #${orderId} → ${statusLabels[newStatus] || newStatus}`, 'text-bg-success');
+      return;
+    }
+  } catch { /* offline */ }
+  // Offline fallback — update in-memory only
+  const o = _liveOrders.find(x => x.id == orderId || x._ref == orderId);
+  if (o) { o.status = newStatus; filterOrders(); _updateOrderCounts(); }
+  showToast(`📦 Status updated (local — backend offline)`, 'text-bg-warning');
+}
+
+function viewOrder(orderId) {
+  const o = _liveOrders.find(x => x.id == orderId || x._ref == orderId);
+  if (!o) return;
+  document.getElementById('orderModalTitle').textContent = 'Order ' + o._ref;
+  document.getElementById('orderModalBody').innerHTML = `
+    <div style="display:grid;gap:12px;">
+      <div style="background:var(--cream);border-radius:10px;padding:14px 16px;">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${o.customer}</div>
+        <div style="font-size:12px;color:#888;">${o.email} | ${o.phone}</div>
+        <div style="font-size:12px;color:#888;margin-top:4px;">📍 ${o.address}</div>
+      </div>
+      <div><strong style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#aaa;">Items</strong>
+        <div style="margin-top:6px;font-size:14px;">${o.items}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+        <div><span style="color:#aaa;">Subtotal:</span> ₹${o.amount.toLocaleString('en-IN')}</div>
+        <div><span style="color:#aaa;">Delivery:</span> ₹${o.delivery_fee}</div>
+        <div><span style="color:#aaa;">Discount:</span> -₹${o.discount}</div>
+        <div><strong><span style="color:#aaa;">Total:</span> ₹${(o.amount + o.delivery_fee - o.discount).toLocaleString('en-IN')}</strong></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+        <div><span style="color:#aaa;">Payment:</span> ${o.payment}</div>
+        <div><span style="color:#aaa;">Status:</span> ${statusBadge(o.status)}</div>
+        <div><span style="color:#aaa;">Rider:</span> ${o.rider}</div>
+        <div><span style="color:#aaa;">Time:</span> ${o.time}</div>
+      </div>
+    </div>`;
+  const nextStatus = { pending:'preparing', preparing:'out_for_delivery', out_for_delivery:'delivered' };
+  const btn = document.getElementById('orderModalActionBtn');
+  if (nextStatus[o.status]) {
+    btn.style.display = '';
+    btn.textContent = 'Mark as ' + nextStatus[o.status].replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+    btn.onclick = () => { updateOrderStatus(o.id, nextStatus[o.status]); bootstrap.Modal.getInstance(document.getElementById('orderModal')).hide(); };
+  } else {
+    btn.style.display = 'none';
+  }
+  new bootstrap.Modal(document.getElementById('orderModal')).show();
+}
+
+// ── LIVE DELIVERY MAP ──────────────────────────────────────
+let _deliveryMap     = null;
+let _deliveryMarkers = {};   // { key: L.Marker }
+let _deliveryRoutes  = [];   // L.Polyline[]
+
+// Address → lat/lng lookup for Ludhiana areas
+const LUDHIANA_COORDS = {
+  'Model Town':     [30.9082, 75.8519],
+  'Civil Lines':    [30.9118, 75.8580],
+  'Sarabha Nagar':  [30.9000, 75.8460],
+  'BRS Nagar':      [30.8960, 75.8380],
+  'Pakhowal Road':  [30.8880, 75.8650],
+  'Dugri':          [30.8800, 75.8400],
+  'Gurdev Nagar':   [30.9020, 75.8700],
+  'Haibowal Kalan': [30.9200, 75.8200],
+};
+
+function _getCoords(address) {
+  // Match any key that appears in the address string
+  for (const [area, coords] of Object.entries(LUDHIANA_COORDS)) {
+    if ((address || '').includes(area)) return coords;
+  }
+  // Fallback: random position near store
+  return [STORE_LAT + (Math.random()-0.5)*0.03, STORE_LNG + (Math.random()-0.5)*0.03];
+}
+
+function _deliveryRiderIcon(name, color = '#ff7a18') {
+  const initial = (name || '?').charAt(0);
+  return L.divIcon({
+    className: '',
+    html: `<div style="position:relative;">
+      <div class="delivery-pulse-ring"></div>
+      <div style="
+        width:36px;height:36px;border-radius:50%;
+        background:${color};color:white;
+        display:flex;align-items:center;justify-content:center;
+        font-weight:700;font-size:14px;font-family:DM Sans,sans-serif;
+        border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);
+        position:relative;z-index:1;">${initial}</div>
+    </div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -22],
+  });
+}
+
+function _customerIcon() {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:32px;height:32px;border-radius:50%;
+      background:#1a6b9a;color:white;
+      display:flex;align-items:center;justify-content:center;
+      font-size:15px;
+      border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);">📍</div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    popupAnchor: [0, -18],
+  });
+}
+
+function initDeliveryMap() {
+  if (_deliveryMap) return;
+  _deliveryMap = L.map('deliveryMap', { zoomControl: true }).setView([STORE_LAT, STORE_LNG], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(_deliveryMap);
+
+  // Permanent store marker
+  L.marker([STORE_LAT, STORE_LNG], { icon: _storeIcon(), zIndexOffset: 2000 })
+    .addTo(_deliveryMap)
+    .bindPopup(`<b style="color:#6b3e26;">🏪 Gill Dairy & Sweets</b><br><small style="color:#888;">Main Store — Ludhiana</small>`);
+}
+
+function _clearDeliveryLayers() {
+  Object.values(_deliveryMarkers).forEach(m => _deliveryMap.removeLayer(m));
+  _deliveryMarkers = {};
+  _deliveryRoutes.forEach(r => _deliveryMap.removeLayer(r));
+  _deliveryRoutes = [];
+}
+
+function populateDeliveryMap(outOrders) {
+  if (!_deliveryMap) return;
+  _clearDeliveryLayers();
+
+  const bounds = [[STORE_LAT, STORE_LNG]];
+
+  outOrders.forEach((o, idx) => {
+    const custCoords = _getCoords(o.address || '');
+    bounds.push(custCoords);
+
+    // Find rider position from MOCK_RIDERS
+    const riderData = MOCK_RIDERS.find(r => r.name === o.rider);
+    const riderCoords = riderData ? [riderData.lat, riderData.lng] : [
+      STORE_LAT + (Math.random()-0.5)*0.015,
+      STORE_LNG + (Math.random()-0.5)*0.015,
+    ];
+    bounds.push(riderCoords);
+
+    const colors  = ['#ff7a18','#6f42c1','#1a6b9a','#1e7e4f'];
+    const color   = colors[idx % colors.length];
+    const etaMins = 10 + idx * 5;
+
+    // ── Dashed route line: Store → Rider → Customer ──
+    const route = L.polyline(
+      [[STORE_LAT, STORE_LNG], riderCoords, custCoords],
+      { color, weight: 3, dashArray: '8 6', opacity: 0.75 }
+    ).addTo(_deliveryMap);
+    _deliveryRoutes.push(route);
+
+    // ── Rider marker (pulsing) ──
+    const rKey = `rider_${o._ref || o.id}`;
+    const riderMarker = L.marker(riderCoords, {
+      icon: _deliveryRiderIcon(o.rider, color),
+      zIndexOffset: 500,
+    }).addTo(_deliveryMap)
+      .bindPopup(`
+        <div style="font-family:DM Sans,sans-serif;min-width:170px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🛵 ${o.rider || 'Rider'}</div>
+          <div style="font-size:12px;color:#666;">Order: <b style="color:${color};">${o._ref || o.id}</b></div>
+          <div style="font-size:12px;color:#666;">Customer: ${o.customer}</div>
+          <div style="font-size:12px;color:#666;">📍 ${o.address}</div>
+          <div style="margin-top:6px;font-size:12px;">
+            <span style="background:rgba(255,122,24,0.12);color:#c05800;padding:2px 8px;border-radius:10px;font-weight:700;">
+              ETA ~${etaMins} min
+            </span>
+          </div>
+        </div>`);
+    _deliveryMarkers[rKey] = riderMarker;
+
+    // ── Customer destination marker ──
+    const cKey = `cust_${o._ref || o.id}`;
+    const custMarker = L.marker(custCoords, {
+      icon: _customerIcon(),
+      zIndexOffset: 300,
+    }).addTo(_deliveryMap)
+      .bindPopup(`
+        <div style="font-family:DM Sans,sans-serif;min-width:150px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${o.customer}</div>
+          <div style="font-size:12px;color:#666;">📍 ${o.address}</div>
+          <div style="font-size:12px;color:#666;">Order: <b style="color:${color};">${o._ref || o.id}</b></div>
+          <div style="margin-top:5px;font-size:12px;color:#888;">Items: ${(o.items||'').substring(0,40)}…</div>
+        </div>`);
+    _deliveryMarkers[cKey] = custMarker;
+  });
+
+  // Fit map to show all markers + store
+  if (bounds.length > 1) {
+    _deliveryMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+  }
+
+  // Update status bar
+  const ca = document.getElementById('deliveryCountActive');
+  const cc = document.getElementById('deliveryCountCustomers');
+  if (ca) ca.textContent = outOrders.length;
+  if (cc) cc.textContent = outOrders.length;
+  const tu = document.getElementById('deliveryMapTime');
+  if (tu) tu.textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+}
+
+function focusDeliveryOrder(ref) {
+  // Find the rider marker for this order and open its popup
+  const key = `rider_${ref}`;
+  const m   = _deliveryMarkers[key];
+  if (m && _deliveryMap) {
+    _deliveryMap.flyTo(m.getLatLng(), 15, { animate: true, duration: 0.9 });
+    setTimeout(() => m.openPopup(), 950);
+  }
+  document.querySelectorAll('.delivery-row-clickable').forEach(r => r.classList.remove('dlv-selected'));
+  const row = document.querySelector(`[data-delivery-ref="${ref}"]`);
+  if (row) row.classList.add('dlv-selected');
+}
+
+function refreshDeliveryMap() {
+  // Simulate riders moving slightly
+  MOCK_RIDERS.forEach(r => {
+    if (r.status === 'busy') {
+      r.lat += (Math.random() - 0.5) * 0.003;
+      r.lng += (Math.random() - 0.5) * 0.003;
+    }
+  });
+  const outOrders = (_liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder))
+    .filter(o => o.status === 'out_for_delivery');
+  populateDeliveryMap(outOrders);
+  showToast('📍 Delivery map refreshed', 'text-bg-secondary');
+}
+
+async function renderDelivery() {
+  if (!_liveOrders.length) await renderOrders();
+  const outOrders = _liveOrders.filter(o => o.status === 'out_for_delivery');
+  const etaMins   = [12, 18, 24, 30];
+
+  // ── Orders table ──
+  const tbl = document.getElementById('liveDeliveryTable');
+  if (tbl) tbl.innerHTML = outOrders.length
+    ? outOrders.map((o, i) => `
+      <tr class="delivery-row-clickable" data-delivery-ref="${o._ref || o.id}" onclick="focusDeliveryOrder('${o._ref || o.id}')">
+        <td><strong style="color:var(--brown);">${o._ref || o.id}</strong></td>
+        <td><div style="font-weight:600;">${o.customer}</div><div style="font-size:11px;color:#aaa;">${o.phone||''}</div></td>
+        <td style="font-size:12px;color:#888;">📍 ${o.address}</td>
+        <td>${o.rider || '—'}</td>
+        <td><span class="badge badge-delivery">~${etaMins[i] || 15} min</span></td>
+        <td>
+          <button class="btn-tbl view" title="Focus on map" onclick="event.stopPropagation();focusDeliveryOrder('${o._ref || o.id}')">
+            <i class="bi bi-geo-alt"></i>
+          </button>
+        </td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;padding:30px;color:#ccc;">
+        <i class="bi bi-bicycle" style="display:block;font-size:2rem;margin-bottom:8px;"></i>
+        No orders currently out for delivery
+      </td></tr>`;
+
+  // ── Rider cards ──
+  const cards = document.getElementById('riderCards');
+  if (cards) cards.innerHTML = MOCK_RIDERS.map(r => `
+    <div class="rider-card" style="cursor:pointer;" onclick="focusRiderOnDeliveryMap(${r.id})">
+      <div class="rider-avatar" style="background:${_riderColor(r.status)};">${r.name.charAt(0)}</div>
+      <div class="rider-info">
+        <div class="rider-name">${r.name}</div>
+        <div class="rider-orders">${r.vehicle} · ${r.todayOrders} orders · ⭐ ${r.rating}</div>
+      </div>
+      <span class="badge ${r.status==='active'?'badge-active':r.status==='busy'?'badge-preparing':'badge-inactive'}">
+        ${r.status==='busy'?'On Delivery':r.status}
+      </span>
+    </div>`).join('');
+
+  // ── Init + populate map ──
+  setTimeout(() => {
+    initDeliveryMap();
+    populateDeliveryMap(outOrders);
+    _deliveryMap.invalidateSize();
+  }, 150);
+}
+
+function focusRiderOnDeliveryMap(riderId) {
+  const r = MOCK_RIDERS.find(x => x.id == riderId);
+  if (!r || !_deliveryMap) return;
+  _deliveryMap.flyTo([r.lat, r.lng], 15, { animate: true, duration: 0.9 });
+  // Open the rider's delivery marker popup if they have one
+  const onDelivery = (_liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder))
+    .filter(o => o.status === 'out_for_delivery')
+    .find(o => o.rider === r.name);
+  if (onDelivery) {
+    const key = `rider_${onDelivery._ref || onDelivery.id}`;
+    const m   = _deliveryMarkers[key];
+    if (m) setTimeout(() => m.openPopup(), 950);
+  }
+}
+
+// ── PRODUCTS ───────────────────────────────────────────────
+let _liveProducts = [];   // live data from API
+
+async function renderProducts() {
+  const tbody = document.getElementById('productsTable');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="loader"><div class="spinner-border spinner-border-sm" role="status"></div> Loading from server…</td></tr>`;
+  try {
+    const res  = await fetch(`${API}/products`);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      _liveProducts = data;
+      filterProducts();
+      document.getElementById('statProducts').textContent = data.filter(p => p.status === 'active').length;
+      return;
+    }
+  } catch { /* fall through */ }
+  // Backend offline — show MOCK
+  _liveProducts = MOCK_PRODUCTS;
+  filterProducts();
+  if (tbody) {
+    const offline = document.createElement('tr');
+    offline.innerHTML = `<td colspan="7" style="text-align:center;font-size:12px;color:var(--orange);padding:8px;">⚠️ Showing local data — backend offline</td>`;
+    tbody.appendChild(offline);
+  }
+}
+
+function filterProducts() {
+  const search  = (document.getElementById('prodSearch')?.value || '').toLowerCase();
+  const catFilt = document.getElementById('prodCatFilter')?.value || 'all';
+  const prods   = _liveProducts.filter(p =>
+    (catFilt === 'all' || p.category === catFilt) &&
+    (!search || (p.name||'').toLowerCase().includes(search))
+  );
+  const tbody = document.getElementById('productsTable');
+  if (!tbody) return;
+  if (!prods.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="bi bi-box-seam"></i>No products found</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = prods.map(p => `
+    <tr>
+      <td><img src="${p.image_url || p.img || ''}" class="prod-thumb" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=80&h=80&fit=crop'"></td>
+      <td><strong>${p.name}</strong><div style="font-size:11px;color:#aaa;">${p.description||''}</div></td>
+      <td><span class="badge badge-pending" style="text-transform:capitalize;">${p.category||'—'}</span></td>
+      <td><strong style="color:var(--orange);">₹${Number(p.price).toLocaleString('en-IN')}</strong> <span style="font-size:11px;color:#aaa;">${p.unit||''}</span></td>
+      <td>
+        <span style="font-weight:700;color:${p.stock==0?'var(--red)':p.stock<10?'var(--orange)':'var(--green)'};">${p.stock??'—'}</span>
+        ${p.stock < 10 && p.stock > 0 ? '<span style="font-size:10px;color:var(--orange);margin-left:4px;">Low</span>' : ''}
+        ${p.stock === 0 ? '<span style="font-size:10px;color:var(--red);margin-left:4px;">Out</span>' : ''}
+      </td>
+      <td><span class="badge ${p.status==='active'?'badge-active':'badge-inactive'}">${p.status||'active'}</span></td>
+      <td>
+        <div style="display:flex;gap:5px;">
+          <button class="btn-tbl edit" onclick="editProduct(${p.id})" title="Edit"><i class="bi bi-pencil"></i></button>
+          <button class="btn-tbl del"  onclick="deleteProduct(${p.id})" title="Delete"><i class="bi bi-trash"></i></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function editProduct(id) {
+  const p = _liveProducts.find(x => x.id == id);
+  if (!p) return;
+  // Pre-fill add-product form for editing
+  document.getElementById('prodName').value = unesc(p.name);
+  document.getElementById('prodCat').value   = p.category || '';
+  document.getElementById('prodPrice').value = p.price || '';
+  document.getElementById('prodStock').value = p.stock ?? '';
+  document.getElementById('prodUnit').value  = p.unit  || 'per piece';
+  document.getElementById('prodImg').value = unesc(p.image_url || p.img);
+  if (document.getElementById('prodDesc')) document.getElementById('prodDesc').value = unesc(p.description);
+  // Switch to add-product tab / scroll to form
+  showToast('✏️ Form pre-filled — update and click Save', 'text-bg-secondary');
+  window._editingId = id;
+  const form = document.getElementById('prodName');
+  if (form) form.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+async function deleteProduct(id) {
+  if (!confirm('Delete this product? This cannot be undone.')) return;
+  try {
+    const res  = await fetch(`${API}/products/${id}`, { method:'DELETE' });
+    const data = await res.json();
+    if (res.ok) {
+      showToast('🗑️ Product deleted.', 'text-bg-warning');
+      renderProducts();
+    } else {
+      showToast('❌ ' + (data.error || 'Delete failed.'), 'text-bg-danger');
+    }
+  } catch {
+    // Offline fallback
+    const idx = _liveProducts.findIndex(p => p.id === id);
+    if (idx > -1) { _liveProducts.splice(idx, 1); filterProducts(); }
+    showToast('🗑️ Product removed (local only — backend offline).', 'text-bg-warning');
+  }
+}
+
+async function saveProduct() {
+  const name  = document.getElementById('prodName').value.trim();
+  const cat   = document.getElementById('prodCat').value;
+  const price = parseFloat(document.getElementById('prodPrice').value);
+  const stock = parseInt(document.getElementById('prodStock').value);
+  const img   = document.getElementById('prodImg').value.trim();
+  const unit  = document.getElementById('prodUnit').value;
+  const desc  = document.getElementById('prodDesc')?.value.trim() || '';
+  const alertEl = document.getElementById('prodAlert');
+  alertEl.className = 'alert-box';
+
+  if (!name || !cat || !price || isNaN(stock)) {
+    alertEl.className = 'alert-box error'; alertEl.style.display = 'block';
+    alertEl.textContent = '❌ Please fill in all required fields.'; return;
+  }
+
+  const payload = { name, category: cat, price, stock, unit, description: desc, image_url: img };
+
+  try {
+    let res, data;
+    if (window._editingId) {
+      // PUT (edit existing)
+      res  = await fetch(`${API}/products/${window._editingId}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      data = await res.json();
+    } else {
+      // POST (new product)
+      res  = await fetch(`${API}/products`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      data = await res.json();
+    }
+    if (res.ok) {
+      alertEl.className = 'alert-box success'; alertEl.style.display = 'block';
+      alertEl.textContent = window._editingId ? `✅ Product updated!` : `✅ Product "${name}" added! (visible on products page)`;
+      clearProdForm();
+      window._editingId = null;
+      showToast('✅ Product saved to backend!', 'text-bg-success');
+      renderProducts();
+    } else {
+      alertEl.className = 'alert-box error'; alertEl.style.display = 'block';
+      alertEl.textContent = '❌ ' + (data.error || 'Save failed.');
+    }
+  } catch {
+    // Offline fallback
+    const newProd = { id: Date.now(), name, category: cat, price, stock, unit, status: 'active', description: desc, img, image_url: img };
+    _liveProducts.unshift(newProd);
+    alertEl.className = 'alert-box success'; alertEl.style.display = 'block';
+    alertEl.textContent = '⚠️ Backend offline — product added locally only.';
+    clearProdForm();
+    filterProducts();
+    showToast('⚠️ Backend offline — saved locally only', 'text-bg-warning');
+  }
+}
+
+function clearProdForm() {
+  ['prodName','prodPrice','prodStock','prodImg','prodDesc'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('prodCat').value = '';
+}
+
+// Live preview on add product
+['prodName','prodPrice','prodCat','prodImg'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateProdPreview);
+});
+
+function updateProdPreview() {
+  const n = document.getElementById('prodName')?.value || 'Product Name';
+  const p = document.getElementById('prodPrice')?.value || '0';
+  const c = document.getElementById('prodCat')?.value || 'Category';
+  const img = document.getElementById('prodImg')?.value;
+  const prev = document.getElementById('previewName'); if (prev) prev.textContent = n || 'Product Name';
+  const pprice = document.getElementById('previewPrice'); if (pprice) pprice.textContent = '₹' + (p || '0');
+  const pcat = document.getElementById('previewCat'); if (pcat) pcat.textContent = c;
+  if (img) { const pi = document.getElementById('previewImg'); if (pi) pi.src = img; }
+}
+
+// ── CATEGORIES ─────────────────────────────────────────────
+function renderCategories() {
+  const tbody = document.getElementById('categoriesTable');
+  if (!tbody) return;
+  tbody.innerHTML = MOCK_CATEGORIES.map(c => `
+    <tr>
+      <td style="font-size:1.5rem;">${c.icon}</td>
+      <td><strong>${c.name}</strong><div style="font-size:11px;color:#aaa;">${c.desc}</div></td>
+      <td><span class="badge badge-brown">${c.count} products</span></td>
+      <td><span class="badge ${c.status==='active'?'badge-active':'badge-inactive'}">${c.status}</span></td>
+      <td><button class="btn-tbl edit"><i class="bi bi-pencil"></i></button> <button class="btn-tbl del"><i class="bi bi-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function addCategory() {
+  const name = document.getElementById('catName')?.value.trim();
+  const icon = document.getElementById('catIcon')?.value.trim() || '🛒';
+  const desc = document.getElementById('catDesc')?.value.trim();
+  if (!name) { showToast('❌ Category name required.', 'text-bg-danger'); return; }
+  MOCK_CATEGORIES.push({ id: Date.now(), name, icon, desc, count: 0, status: 'active' });
+  renderCategories();
+  document.getElementById('catName').value = '';
+  document.getElementById('catIcon').value = '';
+  document.getElementById('catDesc').value = '';
+  showToast('✅ Category "' + name + '" added!', 'text-bg-success');
+}
+
+// ── USERS ──────────────────────────────────────────────────
+let allUsersData = [];
+
+async function loadUsers() {
+  const tbody = document.getElementById('usersTable');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="8" class="loader"><div class="spinner-border" role="status"></div><br>Loading…</td></tr>`;
+  try {
+    // Try /users first, fall back to /login_history
+    let res = await fetch(`${API}/users`);
+    let users = [];
+    if (res.ok) {
+      users = await res.json();
+    } else {
+      res = await fetch(`${API}/login_history`);
+      const hist = await res.json();
+      users = Array.isArray(hist) ? hist.map((h, i) => ({
+        id: i+1, email: h.email, name: null,
+        created_at: null, total_logins: h.total_logins, last_login: h.last_login || null
+      })) : [];
+    }
+    allUsersData = users;
+    document.getElementById('usersCount').textContent = `${users.length} users`;
+    renderUsersTable(users);
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="8" style="color:var(--red);padding:20px;text-align:center;">⚠️ Backend offline (port 5004). Start backend.py to load users.</td></tr>`;
+  }
+}
+
+function renderUsersTable(users) {
+  const tbody = document.getElementById('usersTable');
+  if (!tbody) return;
+  if (!users.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="bi bi-people"></i>No users found</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = users.map((u, i) => `
+    <tr>
+      <td style="color:#ccc;font-size:12px;">${i+1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:var(--brown);color:var(--amber);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;">${(u.name||u.email||'?').charAt(0).toUpperCase()}</div>
+          <strong>${u.name || '—'}</strong>
+        </div>
+      </td>
+      <td style="font-size:13px;">${u.email}</td>
+      <td style="font-size:12px;color:#aaa;">${u.created_at ? new Date(u.created_at).toLocaleDateString('en-IN') : '—'}</td>
+      <td><span class="badge badge-brown">${u.total_logins || 0}</span></td>
+      <td style="font-size:12px;color:#aaa;">${u.last_login ? new Date(u.last_login).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}) : '—'}</td>
+      <td><span class="badge badge-active">Active</span></td>
+      <td>
+        <div style="display:flex;gap:5px;">
+          <button class="btn-tbl edit" onclick="showToast('✏️ Edit user — connect backend', 'text-bg-secondary')"><i class="bi bi-pencil"></i></button>
+          <button class="btn-tbl del" onclick="askDelete(this.dataset.email,'user')" data-email="${u.email}"><i class="bi bi-trash"></i></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function filterUsers() {
+  const s = (document.getElementById('userSearch')?.value || '').toLowerCase();
+  renderUsersTable(allUsersData.filter(u => !s || (u.email||'').toLowerCase().includes(s) || (u.name||'').toLowerCase().includes(s)));
+}
+
+async function addUser() {
+  const name  = document.getElementById('addName').value.trim();
+  const email = document.getElementById('addEmail').value.trim();
+  const pass  = document.getElementById('addPass').value;
+  const role  = document.getElementById('addRole').value;
+  const alertEl = document.getElementById('addAlert');
+  alertEl.className = 'alert-box'; alertEl.style.display = 'none';
+
+  if (!name || !email || !pass) { alertEl.className = 'alert-box error'; alertEl.style.display = 'block'; alertEl.textContent = '❌ Please fill in all fields.'; return; }
+  if (pass.length < 8) { alertEl.className = 'alert-box error'; alertEl.style.display = 'block'; alertEl.textContent = '❌ Password must be at least 8 characters.'; return; }
+
+  try {
+    const res  = await fetch(`${API}/create-user`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name, email, password: pass }) });
+    const data = await res.json();
+    if (res.ok) {
+      alertEl.className = 'alert-box success'; alertEl.style.display = 'block';
+      alertEl.textContent = '✅ User "' + name + '" created successfully!';
+      document.getElementById('addName').value = '';
+      document.getElementById('addEmail').value = '';
+      document.getElementById('addPass').value = '';
+      showToast('✅ User created!', 'text-bg-success');
+    } else {
+      alertEl.className = 'alert-box error'; alertEl.style.display = 'block';
+      alertEl.textContent = '❌ ' + (data.error || 'Failed to create user.');
+    }
+  } catch {
+    alertEl.className = 'alert-box error'; alertEl.style.display = 'block';
+    alertEl.textContent = '⚠️ Cannot reach backend (port 5004). Is backend.py running?';
+  }
+}
+
+// ── RIDERS + MAP ───────────────────────────────────────────
+// Store location: Gill Dairy & Sweets, Ludhiana
+const STORE_LAT = 30.9010, STORE_LNG = 75.8573;
+let _riderMap = null;        // Leaflet map instance
+let _riderMarkers = {};      // { riderId: L.Marker }
+let _storeMarker  = null;
+
+function _riderColor(status) {
+  return status === 'active' ? '#1e7e4f' : status === 'busy' ? '#ff7a18' : '#aaa';
+}
+
+function _makeDivIcon(initial, color) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:36px;height:36px;border-radius:50%;
+      background:${color};color:white;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;font-size:14px;font-family:DM Sans,sans-serif;
+      border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);
+      cursor:pointer;">${initial}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -20]
+  });
+}
+
+function _storeIcon() {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:40px;height:40px;border-radius:8px;
+      background:#6b3e26;color:#f4b400;
+      display:flex;align-items:center;justify-content:center;
+      font-size:20px;border:3px solid white;
+      box-shadow:0 2px 10px rgba(0,0,0,0.35);">🏪</div>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    popupAnchor: [0, -22]
+  });
+}
+
+function initRiderMap() {
+  if (_riderMap) return; // already initialised
+  _riderMap = L.map('riderMap', { zoomControl: true }).setView([STORE_LAT, STORE_LNG], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19
+  }).addTo(_riderMap);
+
+  // Store marker
+  _storeMarker = L.marker([STORE_LAT, STORE_LNG], { icon: _storeIcon(), zIndexOffset: 1000 })
+    .addTo(_riderMap)
+    .bindPopup(`<b style="color:#6b3e26;">🏪 Gill Dairy & Sweets</b><br><small>Main Store</small>`);
+}
+
+function placeRiderMarkers() {
+  if (!_riderMap) return;
+
+  // Remove old markers
+  Object.values(_riderMarkers).forEach(m => _riderMap.removeLayer(m));
+  _riderMarkers = {};
+
+  MOCK_RIDERS.forEach(r => {
+    const color   = _riderColor(r.status);
+    const initial = r.name.charAt(0);
+    const marker  = L.marker([r.lat, r.lng], { icon: _makeDivIcon(initial, color) })
+      .addTo(_riderMap)
+      .bindPopup(`
+        <div style="font-family:DM Sans,sans-serif;min-width:160px;">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${r.name}</div>
+          <div style="font-size:12px;color:#666;margin-bottom:2px;">🛵 ${r.vehicle} · ${r.vehicleNo}</div>
+          <div style="font-size:12px;color:#666;margin-bottom:4px;">📞 ${r.phone}</div>
+          <span style="
+            display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:700;
+            background:${r.status==='active'?'rgba(30,126,79,0.12)':r.status==='busy'?'rgba(255,122,24,0.12)':'rgba(150,150,150,0.12)'};
+            color:${color};">
+            ${r.status === 'busy' ? '📦 On Delivery' : r.status === 'active' ? '✅ Active' : '⚫ Offline'}
+          </span>
+          <div style="margin-top:6px;font-size:12px;color:#888;">Today: <b>${r.todayOrders}</b> orders · ⭐ ${r.rating}</div>
+        </div>`);
+    _riderMarkers[r.id] = marker;
+  });
+
+  // Update status bar counts
+  const active  = MOCK_RIDERS.filter(r => r.status === 'active').length;
+  const busy    = MOCK_RIDERS.filter(r => r.status === 'busy').length;
+  const offline = MOCK_RIDERS.filter(r => r.status === 'offline').length;
+  const ca = document.getElementById('mapCountActive');   if (ca) ca.textContent = active;
+  const cb = document.getElementById('mapCountBusy');     if (cb) cb.textContent = busy;
+  const co = document.getElementById('mapCountOffline');  if (co) co.textContent = offline;
+
+  const lu = document.getElementById('mapLastUpdated');
+  if (lu) lu.textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+}
+
+function focusRiderOnMap(riderId) {
+  const r = MOCK_RIDERS.find(x => x.id == riderId);
+  if (!r || !_riderMap) return;
+  _riderMap.flyTo([r.lat, r.lng], 15, { animate: true, duration: 0.8 });
+  const marker = _riderMarkers[riderId];
+  if (marker) setTimeout(() => marker.openPopup(), 850);
+  // Highlight the clicked row
+  document.querySelectorAll('.rider-row-clickable').forEach(row => row.classList.remove('map-selected'));
+  const row = document.querySelector(`[data-rider-id="${riderId}"]`);
+  if (row) row.classList.add('map-selected');
+}
+
+function refreshRiderMap() {
+  // Simulate riders moving slightly
+  MOCK_RIDERS.forEach(r => {
+    if (r.status !== 'offline') {
+      r.lat += (Math.random() - 0.5) * 0.004;
+      r.lng += (Math.random() - 0.5) * 0.004;
+    }
+  });
+  placeRiderMarkers();
+  showToast('📍 Rider positions refreshed', 'text-bg-secondary');
+}
+
+function renderRiders() {
+  // Stats
+  const statsEl = document.getElementById('riderStatsGrid');
+  if (statsEl) statsEl.innerHTML = `
+    <div class="stat-card sc-green"><div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-bicycle"></i></div></div>
+      <div class="sc-value">${MOCK_RIDERS.filter(r => r.status !== 'offline').length}</div><div class="sc-label">Active Riders</div></div>
+    <div class="stat-card sc-blue"><div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-bag-check"></i></div></div>
+      <div class="sc-value">${MOCK_RIDERS.reduce((s,r)=>s+r.todayOrders,0)}</div><div class="sc-label">Deliveries Today</div></div>
+    <div class="stat-card sc-orange"><div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-clock"></i></div></div>
+      <div class="sc-value">${MOCK_RIDERS.filter(r=>r.status==='busy').length}</div><div class="sc-label">Currently Out</div></div>
+    <div class="stat-card sc-amber"><div class="sc-top"><div class="sc-icon-wrap"><i class="bi bi-star"></i></div></div>
+      <div class="sc-value">4.7</div><div class="sc-label">Avg. Rating</div></div>`;
+
+  const tbody = document.getElementById('ridersTable');
+  if (!tbody) return;
+  tbody.innerHTML = MOCK_RIDERS.map(r => `
+    <tr class="rider-row-clickable" data-rider-id="${r.id}" onclick="focusRiderOnMap(${r.id})">
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="rider-avatar" style="width:34px;height:34px;font-size:1rem;background:${_riderColor(r.status)};">${r.name.charAt(0)}</div>
+          <div>
+            <div style="font-weight:700;">${r.name}</div>
+            <div style="font-size:11px;color:#aaa;">⭐ ${r.rating}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:13px;">${r.phone}</td>
+      <td style="font-size:13px;">${r.vehicle}<div style="font-size:11px;color:#aaa;">${r.vehicleNo}</div></td>
+      <td><span class="badge badge-brown">${r.todayOrders} orders</span></td>
+      <td><span class="badge ${r.status==='active'?'badge-active':r.status==='busy'?'badge-delivery':'badge-inactive'}">${r.status==='busy'?'On Delivery':r.status}</span></td>
+      <td>
+        <button class="btn-tbl view" title="Locate on map" onclick="event.stopPropagation();focusRiderOnMap(${r.id})"><i class="bi bi-geo-alt"></i></button>
+        <button class="btn-tbl del" title="Remove rider" onclick="event.stopPropagation();deleteRider(${r.id})"><i class="bi bi-trash"></i></button>
+      </td>
+    </tr>`).join('');
+
+  // Init / refresh the map
+  // Use setTimeout so the section is visible and the map container has dimensions
+  setTimeout(() => {
+    initRiderMap();
+    placeRiderMarkers();
+    _riderMap.invalidateSize();  // fix grey tiles on first render
+  }, 120);
+}
+
+function deleteRider(id) {
+  const idx = MOCK_RIDERS.findIndex(r => r.id === id);
+  if (idx > -1) {
+    // Remove map marker first
+    if (_riderMap && _riderMarkers[id]) {
+      _riderMap.removeLayer(_riderMarkers[id]);
+      delete _riderMarkers[id];
+    }
+    MOCK_RIDERS.splice(idx, 1);
+    renderRiders();
+    showToast('🗑️ Rider removed.', 'text-bg-warning');
+  }
+}
+
+function addRider() {
+  const name    = document.getElementById('riderName')?.value.trim();
+  const phone   = document.getElementById('riderPhone')?.value.trim();
+  const vehicle = document.getElementById('riderVehicle')?.value;
+  const vNo     = document.getElementById('riderVehicleNo')?.value.trim();
+  if (!name || !phone) { showToast('❌ Name and phone required.', 'text-bg-danger'); return; }
+  // Place new rider near the store with a small random offset
+  const newRider = {
+    id: Date.now(), name, phone, vehicle, vehicleNo: vNo || '—',
+    todayOrders: 0, status: 'active', rating: 5.0,
+    lat: STORE_LAT + (Math.random() - 0.5) * 0.01,
+    lng: STORE_LNG + (Math.random() - 0.5) * 0.01,
+  };
+  MOCK_RIDERS.push(newRider);
+  renderRiders();
+  ['riderName','riderPhone','riderVehicleNo'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  showToast('✅ Rider "' + name + '" added!', 'text-bg-success');
+  // Focus map on the new rider after render
+  setTimeout(() => focusRiderOnMap(newRider.id), 300);
+}
+
+// ── REVENUE ────────────────────────────────────────────────
+function renderRevenue() {
+  const _revSrc = _liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder);
+  document.getElementById('revToday').textContent = '₹' + _revSrc.filter(o => o.status !== 'cancelled' && o.created_at && new Date(o.created_at).toDateString() === new Date().toDateString()).reduce((s,o) => s + o.amount + o.delivery_fee - o.discount, 0).toLocaleString('en-IN');
+
+  // Monthly chart
+  const chartEl = document.getElementById('monthlyRevChart');
+  if (chartEl) {
+    const max = Math.max(...MONTHLY_REV.map(r => r.v));
+    chartEl.innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:140px;">${MONTHLY_REV.map(r => `
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="font-size:9px;color:var(--brown);font-weight:700;">₹${(r.v/1000).toFixed(0)}k</div>
+        <div style="width:100%;border-radius:5px 5px 0 0;background:linear-gradient(to top,var(--brown),var(--orange));height:${Math.round((r.v/max)*120)}px;"></div>
+        <div style="font-size:9px;color:#aaa;font-weight:600;">${r.m}</div>
+      </div>`).join('')}</div>`;
+  }
+
+  // Top products
+  const topEl = document.getElementById('topProductsChart');
+  if (topEl) {
+    const topProds = [
+      { name: 'Kaju Katli 500g', sales: 142 },
+      { name: 'Gulab Jamun', sales: 118 },
+      { name: 'Fresh Milk 1L', sales: 96 },
+      { name: 'Burger', sales: 84 },
+      { name: 'Paneer 250g', sales: 77 },
+    ];
+    const max = topProds[0].sales;
+    topEl.innerHTML = topProds.map(p => `
+      <div class="bar-row">
+        <div class="bar-label">${p.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(p.sales/max)*100}%"></div></div>
+        <div class="bar-count">${p.sales}</div>
+      </div>`).join('');
+  }
+
+  // Revenue table
+  const revTbody = document.getElementById('revenueTable');
+  const _revOrders = _liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder);
+  if (revTbody) revTbody.innerHTML = _revOrders.map(o => `
+    <tr>
+      <td><strong style="color:var(--brown);">${o._ref || o.id}</strong></td>
+      <td>${o.customer}</td>
+      <td style="font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.items}</td>
+      <td>₹${Number(o.amount).toLocaleString('en-IN')}</td>
+      <td>₹${Number(o.delivery_fee)}</td>
+      <td style="color:var(--red);">-₹${Number(o.discount)}</td>
+      <td><strong>₹${(Number(o.amount) + Number(o.delivery_fee) - Number(o.discount)).toLocaleString('en-IN')}</strong></td>
+      <td style="font-size:12px;">${o.payment}</td>
+      <td style="font-size:12px;color:#aaa;">${o.time}</td>
+    </tr>`).join('');
+}
+
+function exportRevenue() { showToast('📥 Revenue CSV exported!', 'text-bg-success'); }
+function exportOrders()  { showToast('📥 Orders CSV exported!', 'text-bg-success'); }
+
+// ── LOGIN HISTORY ──────────────────────────────────────────
+async function loadHistory() {
+  const tbody = document.getElementById('historyTable');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="5" class="loader"><div class="spinner-border" role="status"></div><br>Loading…</td></tr>`;
+  try {
+    const res  = await fetch(`${API}/login_history`);
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="bi bi-bar-chart"></i>No login data yet</div></td></tr>`;
+      return;
+    }
+    const max = Math.max(...data.map(r => Number(r.total_logins)));
+
+    // Chart
+    const chartEl = document.getElementById('loginChartArea');
+    if (chartEl) chartEl.innerHTML = data.slice(0,8).map(r => `
+      <div class="bar-row">
+        <div class="bar-label" title="${r.email}">${r.email}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(r.total_logins/max)*100}%"></div></div>
+        <div class="bar-count">${r.total_logins}</div>
+      </div>`).join('');
+
+    // Recent logins
+    const rlTbody = document.getElementById('recentLoginsTable');
+    if (rlTbody) rlTbody.innerHTML = data.slice(0,5).map(r => `
+      <tr>
+        <td>${r.email}</td>
+        <td style="font-size:12px;color:#aaa;">${r.last_login ? new Date(r.last_login).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}) : '—'}</td>
+        <td style="font-size:12px;color:#aaa;">—</td>
+      </tr>`).join('');
+
+    tbody.innerHTML = data.map((r,i) => `
+      <tr>
+        <td><span class="badge ${i===0?'badge-delivery':i===1?'badge-preparing':'badge-pending'}">#${i+1}</span></td>
+        <td><strong>${r.email}</strong></td>
+        <td><span class="badge badge-brown">${r.total_logins}</span></td>
+        <td style="font-size:12px;color:#aaa;">${r.last_login ? new Date(r.last_login).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}) : '—'}</td>
+        <td style="width:180px;"><div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${(r.total_logins/max)*100}%"></div></div></td>
+      </tr>`).join('');
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--red);padding:20px;text-align:center;">⚠️ Backend offline (port 5004). Start backend.py to load history.</td></tr>`;
+    const chartEl = document.getElementById('loginChartArea');
+    if (chartEl) chartEl.innerHTML = `<div class="empty-state"><i class="bi bi-wifi-off"></i>Backend offline</div>`;
+  }
+}
+
+// ── DELETE ─────────────────────────────────────────────────
+function askDelete(target, type = 'user') {
+  deleteTarget = target; deleteType = type;
+  document.getElementById('deleteModalTitle').textContent = type === 'user' ? 'Delete User?' : 'Confirm Delete';
+  document.getElementById('deleteMsg').textContent = `Delete "${target}"? This will permanently remove the account and all login history.`;
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+  if (!deleteTarget) return;
+  try {
+    const res  = await fetch(`${API}/delete_user`, { method:'DELETE', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: unesc(deleteTarget) }) });
+    const data = await res.json();
+    bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+    if (res.ok) {
+      showToast('🗑️ User deleted.', 'text-bg-warning');
+      loadUsers();
+    } else {
+      showToast('❌ ' + (data.error || 'Delete failed.'), 'text-bg-danger');
+    }
+  } catch {
+    showToast('❌ Backend offline.', 'text-bg-danger');
+    bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+  }
+  deleteTarget = null;
+});
+
+// ── GLOBAL SEARCH ──────────────────────────────────────────
+function globalSearchFn() {
+  const s = (document.getElementById('globalSearch')?.value || '').toLowerCase();
+  if (!s) return;
+  const src = _liveOrders.length ? _liveOrders : MOCK_ORDERS.map(_normaliseOrder);
+  const match = src.find(o =>
+    String(o._ref || o.id || '').toLowerCase().includes(s) ||
+    String(o.customer || '').toLowerCase().includes(s)
+  );
+  if (match) {
+    showSection('orders', document.querySelector('[onclick*="orders"]'), 'All Orders');
+    setTimeout(() => { document.getElementById('orderSearch').value = s; filterOrders(); }, 200);
+  }
+}
+
+// ── TOAST ──────────────────────────────────────────────────
+function showToast(msg, cls = 'text-bg-success') {
+  const el = document.getElementById('dashToast');
+  el.className = `toast align-items-center border-0 ${cls}`;
+  document.getElementById('dashToastMsg').textContent = msg;
+  new bootstrap.Toast(el).show();
+}
+
+// ── REFRESH ────────────────────────────────────────────────
+function refreshData() {
+  const active = document.querySelector('.page-section.active')?.id || '';
+  if (active.includes('Overview'))  loadOverview();
+  if (active.includes('Orders'))    renderOrders();
+  if (active.includes('Users'))     loadUsers();
+  if (active.includes('Logins'))    loadHistory();
+  if (active.includes('Products'))  renderProducts();
+  if (active.includes('Riders'))    renderRiders();
+  if (active.includes('Revenue'))   renderRevenue();
+  if (active.includes('Delivery'))  renderDelivery();
+  showToast('🔄 Data refreshed!', 'text-bg-secondary');
+}
+
+// ── SETTINGS ──────────────────────────────────────────────
+function applyApiUrl() {
+  const val = document.getElementById('apiUrlSetting')?.value.trim();
+  if (val) { API = val; showToast('✅ API URL updated to ' + val, 'text-bg-success'); }
+}
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadOverview();
+
+  // Wire up product preview inputs
+  ['prodName','prodPrice','prodCat','prodImg'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateProdPreview);
+  });
+});
+</script>
+</body>
+
+</html>

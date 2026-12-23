@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – Gill Dairy & Sweets</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --brown:      #6b3e26;
+      --brown-dark: #4a2a18;
+      --gold:       #f4b400;
+      --orange:     #ff7a18;
+      --cream:      #fff8f0;
+      --white:      #ffffff;
+      --gray:       #888;
+      --light:      #f5f0eb;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        linear-gradient(135deg, rgba(74,42,24,0.82) 0%, rgba(30,15,5,0.7) 100%),
+        url("https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=1400&q=80")
+        center/cover no-repeat fixed;
+      padding: 20px;
+    }
+
+    /* floating milk drops background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at 20% 50%, rgba(244,180,0,0.07) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 20%, rgba(255,122,24,0.06) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    /* ---------- WRAPPER ---------- */
+    .wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 460px;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---------- CARD ---------- */
+    .card {
+      width: 100%;
+      background: var(--white);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    /* ---------- HEADER ---------- */
+    .card-header {
+      background: linear-gradient(135deg, var(--brown-dark) 0%, var(--brown) 100%);
+      padding: 32px 30px 26px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-header::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; left: 50%;
+      transform: translateX(-50%);
+      width: 120px; height: 60px;
+      background: var(--white);
+      border-radius: 50% 50% 0 0;
+    }
+
+    .logo-icon {
+      font-size: 2.6rem;
+      display: block;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+    }
+
+    .card-header h1 {
+      font-family: 'Playfair Display', serif;
+      color: var(--gold);
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .card-header p {
+      color: rgba(255,255,255,0.65);
+      font-size: 12.5px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ---------- BODY ---------- */
+    .card-body {
+      padding: 40px 32px 28px;
+    }
+
+    .welcome-text h2 {
+      font-family: 'Playfair Display', serif;
+      color: var(--brown);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .welcome-text p {
+      color: var(--gray);
+      font-size: 13px;
+      margin-bottom: 26px;
+    }
+
+    /* ---------- FORM FIELDS ---------- */
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--brown);
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .field-row label { margin-bottom: 0; }
+
+    .forgot {
+      font-size: 12px;
+      color: var(--orange);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .forgot:hover { color: var(--brown); }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding: 12px 14px 12px 42px;
+      border: 1.8px solid #e8e0d8;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: #333;
+      background: var(--cream);
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+      outline: none;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--orange);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(255,122,24,0.12);
+    }
+
+    .input-wrap input.error-field {
+      border-color: #e74c3c;
+      box-shadow: 0 0 0 3px rgba(231,76,60,0.1);
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 13px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    /* show/hide password toggle */
+    .eye-toggle {
+      position: absolute;
+      right: 13px; top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 15px;
+      opacity: 0.45;
+      transition: opacity 0.2s;
+      user-select: none;
+    }
+    .eye-toggle:hover { opacity: 0.8; }
+
+    /* ---------- REMEMBER ---------- */
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .remember-row input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: var(--brown);
+      cursor: pointer;
+    }
+
+    .remember-row label {
+      font-size: 13px;
+      color: #666;
+      cursor: pointer;
+    }
+
+    /* ---------- SUBMIT BUTTON ---------- */
+    .btn-login {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--brown) 0%, var(--brown-dark) 100%);
+      color: var(--white);
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.25s, transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 16px rgba(107,62,38,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-login:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--orange) 0%, #e06000 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255,122,24,0.35);
+    }
+
+    .btn-login:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-login:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .btn-login .spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- MESSAGE ---------- */
+    .message {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      display: none;
+    }
+
+    .message.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #a5d6a7;
+      display: block;
+    }
+
+    .message.error {
+      background: #fdecea;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+      display: block;
+    }
+
+    .message.loading {
+      background: #fff8e1;
+      color: #f57f17;
+      border: 1px solid #ffe082;
+      display: block;
+    }
+
+    /* ---------- DIVIDER ---------- */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 16px;
+      color: #ccc;
+      font-size: 12px;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #ede8e3;
+    }
+
+    /* ---------- SOCIAL BUTTONS ---------- */
+    .social-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-social {
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      border: 1.8px solid #e8e0d8;
+      background: var(--white);
+      color: #555;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+    }
+
+    .btn-social:hover {
+      border-color: var(--brown);
+      background: var(--cream);
+      color: var(--brown);
+      transform: translateY(-1px);
+    }
+
+    /* ---------- FOOTER ---------- */
+    .card-footer {
+      text-align: center;
+      padding: 16px 20px 22px;
+      font-size: 13px;
+      color: var(--gray);
+      border-top: 1px solid #f0ebe5;
+    }
+
+    .card-footer a {
+      color: var(--orange);
+      font-weight: 600;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .card-footer a:hover { color: var(--brown); }
+
+    /* ---------- BACK LINK ---------- */
+    .back-link {
+      margin-top: 18px;
+    }
+
+    .back-link a {
+      color: rgba(255,255,255,0.72);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 0.2s;
+      font-weight: 500;
+    }
+
+    .back-link a:hover { color: var(--gold); }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <div class="card">
+
+      <!-- HEADER -->
+      <div class="card-header">
+        <span class="logo-icon">🥛</span>
+        <h1>Gill Dairy &amp; Sweets</h1>
+        <p>Pure Dairy &nbsp;•&nbsp; Delicious Sweets &nbsp;•&nbsp; Ludhiana</p>
+      </div>
+
+      <!-- BODY -->
+      <div class="card-body">
+        <div class="welcome-text">
+          <h2>Welcome Back!</h2>
+          <p>Login to place your order</p>
+        </div>
+
+        <!-- EMAIL -->
+        <div class="field">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <span class="input-icon">📧</span>
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email"/>
+          </div>
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="field">
+          <div class="field-row">
+            <label for="password">Password</label>
+            <a href="#" class="forgot">Forgot password?</a>
+          </div>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password"/>
+            <span class="eye-toggle" id="eyeToggle" onclick="togglePassword()">👁️</span>
+          </div>
+        </div>
+
+        <!-- REMEMBER ME -->
+        <div class="remember-row">
+          <input type="checkbox" id="remember"/>
+          <label for="remember">Remember me</label>
+        </div>
+
+        <!-- LOGIN BUTTON -->
+        <button class="btn-login" id="loginBtn" onclick="handleLogin()">
+          <span id="btnText">Login</span>
+          <div class="spinner" id="spinner"></div>
+        </button>
+
+        <!-- MESSAGE -->
+        <div class="message" id="message"></div>
+
+        <!-- DIVIDER -->
+        <div class="divider">or login with</div>
+
+        <!-- SOCIAL -->
+        <div class="social-row">
+          <button class="btn-social">🔵 Google</button>
+          <button class="btn-social">📘 Facebook</button>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="card-footer">
+        Don't have an account? <a href="register.html">Sign Up</a>
+      </div>
+
+    </div>
+
+    <!-- BACK TO HOME -->
+    <div class="back-link">
+      <a href="index.html">← Back to Home</a>
+    </div>
+  </div>
+
+  <script>
+      const BASE='http://localhost:5000';
+
+    // ── Toggle password visibility ──────────────────────────────
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const eye   = document.getElementById('eyeToggle');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eye.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        eye.textContent = '👁️';
+      }
+    }
+
+    // ── Show message helper ─────────────────────────────────────
+    function showMessage(text, type) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className   = 'message ' + type;
+    }
+
+    // ── Set loading state ───────────────────────────────────────
+    function setLoading(on) {
+      const btn     = document.getElementById('loginBtn');
+      const txt     = document.getElementById('btnText');
+      const spinner = document.getElementById('spinner');
+      btn.disabled        = on;
+      txt.style.display   = on ? 'none'  : 'block';
+      spinner.style.display = on ? 'block' : 'none';
+    }
+
+    // ── Main login handler ──────────────────────────────────────
+    async function handleLogin() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      // Basic validation
+      if (!email || !password) {
+        showMessage('Please fill in both email and password.', 'error');
+        return;
+      }
+
+      setLoading(true);
+      showMessage('Checking credentials...', 'loading');
+
+      try {
+        const response = await fetch('/login', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+        const result = await response.json();
+        if (response.ok) {
+          sessionStorage.setItem('token', result.token);
+          location.href = result.role === 'admin' ? 'admin_dashboard1.html' : 'products.html';
+        } else {
+          showMessage('❌ ' + (result.error || 'Login failed.'), 'error');
+        }
+
+      } catch (err) {
+        showMessage('❌ Server error. Is Flask running?', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Allow pressing Enter to submit
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleLogin();
+    });
+  </script>
+
+</body>
+
+</html>
