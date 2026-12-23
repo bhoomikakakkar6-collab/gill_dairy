@@ -8,9 +8,7 @@ from itsdangerous import URLSafeTimedSerializer, BadData
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
 from firebase_admin import credentials, firestore
-
-KEY = os.environ.get("FIREBASE_KEY") or os.path.expanduser(
-    "~/Downloads/gill-dairy-and-sweets-firebase-adminsdk-fbsvc-7dfc3106ab.json")
+KEY = os.environ.get("FIREBASE_KEY") or "/etc/secrets/firebase-key.json"
 firebase_admin.initialize_app(credentials.Certificate(KEY))
 db = firestore.client()
 
