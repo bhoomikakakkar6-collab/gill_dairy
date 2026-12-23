@@ -12,7 +12,7 @@ KEY = os.environ.get("FIREBASE_KEY") or "/etc/secrets/firebase-key.json"
 firebase_admin.initialize_app(credentials.Certificate(KEY))
 db = firestore.client()
 
-app = Flask(__name__, static_folder='site', static_url_path='')
+app = Flask(__name__, static_folder=None)
 CORS(app)
 signer = URLSafeTimedSerializer(os.environ.get("SECRET_KEY") or secrets.token_hex(32))
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -67,9 +67,13 @@ def remove(col, key):
     return jsonify({"message": "Deleted."})
 
 @app.route('/')
-def site_home():
-    return app.send_static_file('index.html')
-
+@app.route('/<path:name>')
+def site_home(name='index.html'):
+    from flask import send_from_directory
+    if not name.lower().endswith(('.html', '.jpg', '.jpeg', '.png', '.webp', '.avif')):
+        return fail("Not found.", 404)
+    return send_from_directory(app.root_path, name)
+    
 @app.route('/health')
 def health():
     return jsonify({"status": "ok"})
